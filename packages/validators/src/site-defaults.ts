@@ -133,7 +133,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "Decisions in the ADR log",
           unit: "",
-          value: "32",
+          value: "34",
         },
         {
           label: "Framework code on reading pages",
@@ -303,7 +303,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "ADR kaydındaki karar",
           unit: "",
-          value: "32",
+          value: "34",
         },
         {
           label: "Okuma sayfalarında framework kodu",

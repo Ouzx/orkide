@@ -1,7 +1,7 @@
 {
   "name": "Orkide",
   "short_name": "Orkide",
-  "description": "Writing and selected work on building fast, accessible software for the open web.",
+  "description": "Open-source monorepo template for Cloudflare Workers: Astro and Hono on one origin, D1 and R2, typed end to end, with a blog, a portfolio and an admin built in.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0e3f7c",
