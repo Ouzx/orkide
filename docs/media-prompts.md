@@ -1,8 +1,28 @@
 # Media
 
+```tree
+Media: the files the site serves outside its pages, drawn from the Blueprint skin's tokens and turned into stable URLs and icons
+├── The pipeline
+│   ├── `brand` → `pnpm --filter @orkide/web brand` draws the originals into `design/incoming/` → apps/web/scripts/brand.ts
+│   ├── `media` → `pnpm --filter @orkide/web media` turns them into the served files → apps/web/scripts/media.ts
+│   └── The `add-media-asset` skill describes adding one ← see [[docs/flows/brand-assets]]
+└── The assets
+    ├── `favicon` → the browser tab → apps/web/public/favicon.svg
+    ├── `app-icon` → the Apple touch icon and the installable app icons → apps/web/public/apple-touch-icon.png
+    ├── `og-default` → the link preview of every page without its own → apps/web/public/media/og-default.jpg
+    ├── `og-blog` → the link preview of the blog → apps/web/public/media/og-blog.jpg
+    ├── `og-portfolio` → the link preview of the portfolio → apps/web/public/media/og-portfolio.jpg
+    ├── `email-header` → the transactional email banner → apps/web/public/media/email-header.jpg
+    └── `portrait` → JSON-LD `Person.image` → apps/web/public/media/portrait.jpg
+```
+
 The Blueprint skin (ADR-032) draws its imagery in code: the cover's isometric, the plates, the section icons and the stamps are SVG drawn by components, so the site ships no hand-made pictures or videos. Files exist only for what must live outside a page: the browser and app icons, link previews, the email header and the owner's portrait.
 
+## The pipeline
+
 **Pipeline:** `pnpm --filter @orkide/web brand` draws the brand originals from the skin's tokens into `design/incoming/` (git-ignored; Playwright's Chromium, fonts from Google Fonts). `pnpm --filter @orkide/web media` (scripts/media.ts) turns `design/incoming/` into the served files. The `add-media-asset` skill describes adding one.
+
+## The assets
 
 | id | size | drawn as | used for |
 | --- | --- | --- | --- |

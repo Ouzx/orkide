@@ -1,16 +1,34 @@
 # Operations
 
+```tree
+Legend: ① must read
+Operations: how Orkide runs in production, what is still set up by hand, and the day-to-day commands
+├── Production → apps/web/wrangler.jsonc
+│   ├── The web Worker → the custom domain `orkide.ouzx.me` (`routes`) → apps/web/wrangler.jsonc
+│   ├── Its workers.dev address → redirects to the custom domain (`WORKERS_DEV_HOST`) ← see [[docs/security]]
+│   └── The API Worker → no public address, reached only through the Service Binding → apps/api/wrangler.jsonc
+├── Local setup → `.dev.vars` from the example file, then `pnpm dev` ← see [[docs/flows/local-setup]]
+├── Claude Code on the web → cloud sessions start from the workspace
+├── Pending production setup
+│   ├── 1. Analytics Engine → enabled; `/api/track` returns 204
+│   ├── 2. ① GitHub OAuth app → needed to sign in; its two secrets are put with `wrangler secret put` ← see [[docs/flows/auth]]
+│   ├── 3. ① `ANALYTICS_API_TOKEN` → an API token with Account Analytics: Read; stats and vitals are empty until then
+│   └── 4. Email → nothing to do; only the owner notification is sent
+├── Day to day
+│   ├── ① Deploys → from `main` through Workers Builds, one build per Worker ← see [[docs/flows/ci-deploy]] → apps/api/package.json
+│   ├── ① Remote migrations → the API build runs them before every deploy ← see [[docs/flows/database]] → apps/api/package.json
+│   ├── ① Secrets → `wrangler secret put <NAME>` inside `apps/api`, never in git → apps/api/.dev.vars.example
+│   └── Turborepo Remote Cache in CI → the repo secret `TURBO_TOKEN` and the variable `TURBO_TEAM` → .github/workflows/ci.yml
+└── Rate limiting is approximate → the bindings are soft abuse damping, not a guarantee → apps/api/src/core/middleware/rate-limit.ts#rateLimit
+```
+
+## Production
+
 Production is `https://orkide.ouzx.me`, a custom domain of the web Worker (`routes` in `apps/web/wrangler.jsonc`); its workers.dev address `https://orkide-web.ouzx.workers.dev` redirects there (`WORKERS_DEV_HOST`). The API Worker has no public address (no workers.dev, no preview URLs, ADR-035) and is reached only through the Service Binding: the browser only talks to web, and `/api/*` is forwarded. Decisions behind this setup: ADR-019 to ADR-021; the security gates in code and at the edge are in `security.md`.
-
-## Local setup
-
-1. `pnpm install`, then create `apps/api/.dev.vars` from `apps/api/.dev.vars.example`. `BETTER_AUTH_SECRET` needs 32+ characters (any value locally); `BETTER_AUTH_URL` is `http://localhost:4321`; GitHub, Resend and Turnstile values may be placeholders unless you exercise those flows (Turnstile's test secret `1x0000000000000000000000000000000AA` always passes). Set `ENVIRONMENT=development` (this also switches the per-IP rate limits off).
-2. `pnpm dev` for the live stack. For the production build: `pnpm build`, `pnpm e2e:prepare` (migrates and seeds the local D1), then `pnpm test:e2e` / `pnpm lighthouse`.
-3. The file is copied into the API build output, so a missing or incomplete `.dev.vars` makes the Worker fail at boot with a ZodError. `pnpm dev` and `pnpm preview` in `apps/api` check it first and say what is missing; builds themselves never need secrets (production secrets live in Cloudflare).
 
 ## Claude Code on the web
 
-Cloud sessions start from the `orkide-solutions` workspace; see its `docs/agent-setup.md`.
+Cloud sessions start from the `orkide-solutions` workspace; see its agent-setup doc.
 
 ## Pending production setup
 
