@@ -1,7 +1,8 @@
 # The contact form
 
 ```tree
-Contact: a visitor proves they are human and sends a message; it is stored, the owner is emailed in the background, and the owner triages it in the admin inbox
+Legend: ① must read
+① Contact: a visitor proves they are human and sends a message; it is stored, the owner is emailed in the background, and the owner triages it in the admin inbox
 ├── 1. The page → the contact sheet checks the `contact-form` flag; off, it shows an offline stamp instead ← see [[docs/flows/feature-flags]] → apps/web/src/pages/contact.astro
 │   └── Cached for everyone → the page is a pure function of its URL; the site key and the labels are props ← see [[docs/flows/http-cache]]
 ├── 2. The form → an island whose constraints mirror the schema, so the browser validates in the visitor's language first → apps/web/src/modules/contact/contact-form.tsx#ContactForm

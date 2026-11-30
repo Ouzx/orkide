@@ -1,17 +1,18 @@
 # Media upload and serving
 
 ```tree
+Legend: ① must read
 Media: an admin uploads a file, the API verifies the bytes and stores it by content, and every reader gets a resized, metadata-free variant
 ├── 1. Uploaded → the admin's library takes a file and posts it as multipart ← see [[docs/flows/admin]]
 │   ├── The call → plain `fetch`, as the typed client does not model multipart; a failure carries the problem's title → apps/web/src/modules/admin/media/upload.ts#uploadMedia
 │   ├── The library → a grid with search, upload, alt text and captions per language, delete → apps/web/src/modules/admin/media/media-page.tsx#MediaGrid
 │   └── A picker → the same grid as a dialog that answers with the chosen item, for covers and editor images → apps/web/src/modules/admin/media/media-picker.tsx#useMediaPicker
-├── 2. Guarded → `upload` permission, the strict rate limit, then the file middleware ← see [[docs/flows/api-request]] → apps/api/src/modules/media/media.routes.ts#mediaRoutes
-├── 3. Verified → before any handler runs; the declared type is ignored, the bytes decide → apps/api/src/core/middleware/upload.ts#uploadedFile
+├── 2. ① Guarded → `upload` permission, the strict rate limit, then the file middleware ← see [[docs/flows/api-request]] → apps/api/src/modules/media/media.routes.ts#mediaRoutes
+├── 3. ① Verified → before any handler runs; the declared type is ignored, the bytes decide → apps/api/src/core/middleware/upload.ts#uploadedFile
 │   ├── Size → the byte ceiling is enforced on the raw body before buffering, and on the file
 │   ├── Type → sniffed from the magic bytes against an allow-list: no SVG, HTML, executables or archives → packages/validators/src/limits.ts#ALLOWED_MEDIA_TYPES
 │   └── Digest → the SHA-256 that names the object and finds duplicates
-├── 4. Stored → the same bytes resolve to the existing item, so storage never duplicates → apps/api/src/modules/media/media.service.ts#upload
+├── 4. ① Stored → the same bytes resolve to the existing item, so storage never duplicates → apps/api/src/modules/media/media.service.ts#upload
 │   ├── Object → R2 key `media/<sha256>.<extension>`, immutable cache headers
 │   ├── Image → an image over 20 MB is refused; the rest get dimensions and a 16 px WebP placeholder, computed once → apps/api/src/modules/media/media.service.ts#describeImage
 │   ├── Row → the item and its per-language alt text and captions in one batch → apps/api/src/modules/media/media.repository.ts#create
