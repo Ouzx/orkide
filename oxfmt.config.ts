@@ -5,8 +5,12 @@ export default defineConfig({
   ...ultracite,
   // `.astro` files too, through Oxfmt's bundled prettier-plugin-astro (needs `@astrojs/compiler-rs`).
   astro: true,
-  // Tree docs: Oxfmt's printer rewrites their trees and breaks their tables, so the flows stay as written.
-  ignorePatterns: [...(ultracite.ignorePatterns ?? []), "docs/**"],
+  // Tree docs: Oxfmt's printer rewrites their trees and breaks their tables, so they stay as written.
+  ignorePatterns: [
+    ...(ultracite.ignorePatterns ?? []),
+    "docs/**",
+    "packages/ui/*.md",
+  ],
   // Tailwind v4 reads the theme (custom utilities like `text-display`) from the stylesheet.
   sortTailwindcss: {
     ...(typeof ultracite.sortTailwindcss === "object"
