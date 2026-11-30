@@ -5,6 +5,7 @@ Orkide is a blog/portfolio that doubles as a production-grade template for futur
 This repository is **public**. The shared stack, rules and commands are in the workspace root's `CLAUDE.md` (`orkide-solutions`); this file covers what is specific to Orkide.
 
 - **Template first.** Products derive from Orkide and merge its `main` (`upstream`). Keep changes generic and backwards compatible for them: no product names, client content or product resource ids here, and keep the layout and `@orkide/*` package names stable.
+- **Flows:** every process is a tree doc under `docs/flows` (a tree of its steps, each pointing at its code by file and symbol), reached from the root tree `docs/index.md`. The flows under `docs/flows` are tree docs: read the ones that name a file before changing it, update them in the same change, and run `treefy review` before committing. A process with no flow yet gets one, attached under a node of the root tree (ADR-036).
 - **Content:** blog posts, portfolio projects and taxonomies, each translated per locale; RSS, Atom and JSON feeds; a live visitor count (Durable Object).
 - **Site content:** the home page's words are sections the admin edits (**Site content**, ADR-030): a schema in `@orkide/validators/site`, its shipped text in `site-defaults.ts`, labels in `modules/admin/site/labels.ts`, read through `loadSite` (`modules/home/site.server.ts`) on pages tagged `site`. Interface chrome stays in Paraglide.
 - **Motion:** the footer's switch sets `html.calm` (ADR-029); new motion checks `motionAllowed()` (`shared/motion/motion.ts`).
