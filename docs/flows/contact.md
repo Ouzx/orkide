@@ -8,6 +8,7 @@ Legend: ① must read
 ├── 2. The form → an island whose constraints mirror the schema, so the browser validates in the visitor's language first → apps/web/src/modules/contact/contact-form.tsx#ContactForm
 │   ├── Labels → every string rendered on the server and passed down, so no message catalog ships to the client → apps/web/src/modules/contact/labels.ts#contactLabels
 │   ├── Human check → a Turnstile widget loaded on demand; its token is single-use, so every failed send needs a fresh one → apps/web/src/modules/contact/turnstile.ts
+│   │   └── A challenge, when one is shown, lies over the disabled submit button instead of pushing the page down, and hides once solved, so it shifts nothing → apps/web/src/modules/contact/contact-form.tsx#ContactForm
 │   └── Sent → `onSubmit`, not a form action, because a server-rendered action would need an inline script the CSP blocks
 ├── 3. The call → `POST /api/contact`, behind the flag and the strict rate limit ← see [[docs/flows/api-request]] → apps/api/src/modules/contact/contact.routes.ts#contactRoutes
 │   └── Validated → name, address, subject, a message of 10 to 5000 characters, the language and the token → packages/validators/src/contact.ts#contactInputSchema

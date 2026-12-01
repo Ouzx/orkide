@@ -176,22 +176,28 @@ export const ContactForm = ({ labels, locale, siteKey }: ContactFormProps) => {
         />
       ))}
 
-      <div ref={turnstileContainer} />
-
       {state.status === "failed" && state.message ? (
         <p role="alert" className="o-err">
           {state.message}
         </p>
       ) : null}
 
-      <button
-        type="submit"
-        disabled={pending || !token}
-        className="o-btn o-btn-primary justify-self-start"
-      >
-        {submitLabel}
-        <span aria-hidden="true">→</span>
-      </button>
+      <div className="relative">
+        <button
+          type="submit"
+          disabled={pending || !token}
+          className="o-btn o-btn-primary"
+        >
+          {submitLabel}
+          <span aria-hidden="true">→</span>
+        </button>
+        {/* A challenge, when Turnstile shows one, lies over the button (disabled until it is
+            solved) instead of pushing the page down; it hides once there is a token. */}
+        <div
+          ref={turnstileContainer}
+          className={`absolute inset-x-0 top-1/2 -translate-y-1/2${token ? " hidden" : ""}`}
+        />
+      </div>
     </form>
   );
 };
