@@ -15,7 +15,7 @@ import MediaImage from "@/shared/media/MediaImage.astro";
  * A post or project page: a detail sheet. Its drawing block, the title and summary, the cover, a
  * contents column built from the body's sections, a reading scale bar, the body and its tags.
  * Slots add what differs: `runhead` (above the title), `meta` (items of the meta line), `actions`
- * (under the summary) and `after` (below the body).
+ * (under the summary), `aside` (the side column, above the contents) and `after` (below the body).
  */
 interface Props {
   readonly document: PostDetail | ProjectDetail;
@@ -157,22 +157,27 @@ const html = document.html.replaceAll(
     </div>
 
     <div class="o-docgrid">
-      {contents.length > 1 && (
-        <nav class="o-keyplan" aria-labelledby="contents-title">
-          <h2 id="contents-title" class="o-label mt-0 mb-2.5">
-            {m.doc_contents({}, options)}
-          </h2>
-          <ol>
-            {contents.map((entry, index) => (
-              <li>
-                <a href={`#${entry.id}`} data-contents={entry.id}>
-                  <span>{index + 1}</span>
-                  {entry.text}
-                </a>
-              </li>
-            ))}
-          </ol>
-        </nav>
+      {(contents.length > 1 || Astro.slots.has("aside")) && (
+        <div class="o-docside">
+          <slot name="aside" />
+          {contents.length > 1 && (
+            <nav class="o-keyplan" aria-labelledby="contents-title">
+              <h2 id="contents-title" class="o-label mt-0 mb-2.5">
+                {m.doc_contents({}, options)}
+              </h2>
+              <ol>
+                {contents.map((entry, index) => (
+                  <li>
+                    <a href={`#${entry.id}`} data-contents={entry.id}>
+                      <span>{index + 1}</span>
+                      {entry.text}
+                    </a>
+                  </li>
+                ))}
+              </ol>
+            </nav>
+          )}
+        </div>
       )}
       <div class="o-docbody" data-document>
         <!-- Server-rendered from validated Tiptap JSON (allow-listed nodes, marks and link protocols). -->

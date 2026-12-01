@@ -9,6 +9,8 @@ export interface PostListQuery {
   readonly cursor?: string | undefined;
   readonly category?: string | undefined;
   readonly tag?: string | undefined;
+  /** Posts about the project with this localized slug. */
+  readonly project?: string | undefined;
   readonly limit?: number;
 }
 

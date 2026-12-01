@@ -49,8 +49,11 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-035 · ① The API only behind the web Worker, and gates at the edge
 ├── Flows as tree docs, 2026-11-30
 │   └── ADR-036 · Orkide's flows as tree docs
-└── Every doc a tree doc, 2026-11-30
-    └── ADR-037 · Every doc is a tree doc, converted in place
+├── Every doc a tree doc, 2026-11-30
+│   └── ADR-037 · Every doc is a tree doc, converted in place
+└── Code and cross-references, 2026-12-02
+    ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
+    └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -276,3 +279,15 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** ADR-036 made the flows tree docs and left the records and references (this log, `operations.md`, `security.md`, `analysis.md`, `roadmap.md`, `deslop.md`, `media-prompts.md`, the UI kit's two docs) as plain Markdown. A reader or an agent had two kinds of doc to open, and the review tool, which reads trees, could neither reach those docs from the root nor tell which of their parts mattered most.
 - **Decision:** every doc of the repository is a tree doc, converted in place (same path, same title, every fact, table and code block kept): a tree under the title whose nodes are the doc's parts, then the old text split into `##` sections headed with the nodes' labels. A node that talks about code or config points at it. `docs/index.md` attaches all of them, the flows through `docs/flows/index` and the records and references through a node of their own, so the root reaches every doc. A new ADR is a node and a section here; a new process or record gets a tree doc, or a node and a section in the right one. What a careless change makes costly (sign-in and roles, the database, visitors' personal data, uploads, the security gates, the caches, CI and deploy, secrets and migrations) is marked must-read with `①`, in the flows, in these docs and in the root.
 - **Consequences:** Oxfmt ignores `docs/**` and the UI kit's two docs, since it rewrites trees and breaks their tables. The contrast table that `pnpm --filter @orkide/ui tokens` writes into `packages/ui/DESIGN_SYSTEM.md` keeps its markers inside its section. A product derived from Orkide converts its own docs the same way and attaches them under its own root. `CLAUDE.md` tells agents to read the docs that name a file before changing it, update them in the same change and run `treefy review` before committing.
+
+## ADR-038 · Code highlighted on the server with highlight.js
+
+- **Context:** code blocks in posts and projects were plain monospace. Bodies are rendered to HTML on save and served from the edge cache, the CSP is hashed (no inline `style`), and the API Worker's bundle should stay small. Shiki gives the most faithful colours but bundles TextMate grammars of hundreds of kilobytes each and a regex engine, and its themes emit inline styles unless a transformer rewrites them.
+- **Decision:** `renderDocument` maps the code block to highlight.js's core with only thirteen grammars registered (TypeScript, JavaScript, JSON, Bash, CSS, XML/HTML, SQL, Rust, Python, YAML, INI/TOML, diff, Markdown; their aliases such as `tsx`, `jsx`, `sh`, `shell`, `html`, `toml`, `yml` resolve too). It emits `hljs-*` classes, never styles. A missing or unknown language gives a plain escaped block. The editor offers the same list (`CODE_LANGUAGES`, kept apart from the grammars so the admin bundle does not load them) and stores the choice on the block. Astro has no grammar here and is left out.
+- **Consequences:** no highlighter code reaches the browser; a skin styles `.hljs-*` in CSS (the Blueprint maps them onto existing tokens, so both prints follow). Tokenising is coarser than TextMate's. Stored HTML predates the change, so existing documents are re-rendered once with `db:rerender` (`operations.md`). Adding a language is a grammar import, an entry in `CODE_LANGUAGES` and a re-render.
+
+## ADR-039 · A post can reference one project
+
+- **Context:** a post often writes about one of the portfolio's projects, and the two pages could not link to each other except by hand in the body.
+- **Decision:** `post.project_id` is a nullable reference to `project`, set to null when the project is deleted. The post's detail carries the project's card (`project`: slug, title, summary, cover) only when that project is published in the same language. The posts about a project come from the existing list endpoint with `?project=<slug>`, so they share its pagination and its cache, and only a published project matches. Caching stays coarse: a response is tagged with the data it shows, so a post's API response and page carry `projects` as well as `posts`, and a project's page carries `posts`. Any post write, cron publication or deletion therefore purges every project page, and any project write every post page, whatever the old or new reference.
+- **Consequences:** no per-document tags were needed, and a reference that changes purges both the old and the new project's page. The cost is broader purges, cheap at a portfolio's size. The admin's post editor has a project picker (none by default). One project per post; several would need a join table.

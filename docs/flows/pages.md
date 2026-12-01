@@ -14,7 +14,7 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 ├── 2. Home (G-001) → the cover, Section A–A, the schedule, the latest posts, selected plates, the assembly steps and a request for information ← see [[docs/flows/site-content]] → `apps/web/src/pages/index.astro`
 │   └── Data → three posts, the projects and the site's words, fetched together
 ├── 3. Blog (G-002) → the drawing index, newest first, a page at a time by cursor ← see [[docs/flows/reading-content]] → apps/web/src/pages/blog/index.astro
-│   ├── A post → a detail sheet with its cover, a contents column, attachments and the Markdown alternate → `apps/web/src/pages/blog/[slug].astro`
+│   ├── A post → a detail sheet with its cover, a contents column, the project it is about as a small plate above the contents, attachments and the Markdown alternate → `apps/web/src/pages/blog/[slug].astro`
 │   ├── The article → shared by posts and projects → apps/web/src/shared/components/DocumentArticle.astro
 │   ├── Filters → by category or tag ← see [[docs/flows/taxonomy]] → `apps/web/src/pages/blog/category/[slug].astro`
 │   ├── The tag filter → `apps/web/src/pages/blog/tag/[slug].astro`
@@ -23,17 +23,18 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 │       ├── apps/web/src/modules/blog/PostEntry.astro
 │       └── apps/web/src/modules/blog/Pagination.astro
 ├── 4. Portfolio (G-003) → plates, each with artwork drawn from the project's slug → apps/web/src/pages/portfolio/index.astro
-│   ├── A project → a detail sheet, with its timeline and links → `apps/web/src/pages/portfolio/[slug].astro`
+│   ├── A project → a detail sheet, with its timeline and links, ending with the posts about it as rows of the drawing index → `apps/web/src/pages/portfolio/[slug].astro`
 │   ├── A card → apps/web/src/modules/portfolio/ProjectCard.astro
 │   ├── Its markup → apps/web/src/modules/portfolio/PlateArt.astro
 │   └── The plate → a truss, floor plan, flange or wall section, seeded so the server, the browser and the admin draw it alike → apps/web/src/modules/portfolio/plate-art.ts#plateArt
 ├── 5. Contact (G-004) → a request for information ← see [[docs/flows/contact]]
-├── 6. Not found and errors → void sheets X-404 and X-500, in the current language → apps/web/src/pages/500.astro
+├── 6. Privacy (G-005) → general notes: what the site keeps about a visit, every word a message so a product tailors it; no consent banner, since nothing asks for consent ← see [[docs/flows/visitor-privacy]] → apps/web/src/pages/privacy.astro
+├── 7. Not found and errors → void sheets X-404 and X-500, in the current language → apps/web/src/pages/500.astro
 │   └── The panel → apps/web/src/shared/components/ErrorPanel.astro
-├── 7. A document's number → a stable sheet number from its date: D-YYMMDD for a post, P-YYMMDD for a project → apps/web/src/shared/lib/sheet.ts#sheetNumber
-├── 8. Cached → each page declares its tags, so a write purges exactly the pages that show it ← see [[docs/flows/http-cache]] → apps/web/src/shared/lib/cache.ts#cachePage
-├── 9. Counted → the beacon starts on every public page, never in the admin ← see [[docs/flows/analytics]], [[docs/flows/live-visitors]] → apps/web/src/shared/analytics/beacon.ts
-└── 10. Seeded randomness → a seed makes a drawing identical everywhere → apps/web/src/shared/lib/random.ts#seeded
+├── 8. A document's number → a stable sheet number from its date: D-YYMMDD for a post, P-YYMMDD for a project → apps/web/src/shared/lib/sheet.ts#sheetNumber
+├── 9. Cached → each page declares its tags, so a write purges exactly the pages that show it ← see [[docs/flows/http-cache]] → apps/web/src/shared/lib/cache.ts#cachePage
+├── 10. Counted → the beacon starts on every public page, never in the admin ← see [[docs/flows/analytics]], [[docs/flows/live-visitors]] → apps/web/src/shared/analytics/beacon.ts
+└── 11. Seeded randomness → a seed makes a drawing identical everywhere → apps/web/src/shared/lib/random.ts#seeded
 ```
 
 Whole files, for a change outside the symbols the nodes name:

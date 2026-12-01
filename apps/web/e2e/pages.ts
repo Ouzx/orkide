@@ -6,6 +6,7 @@ export const pages = [
   { name: "blog post", path: "/en/blog/edge-first-architecture" },
   { name: "blog post (tr)", path: "/tr/blog/uc-oncelikli-mimari" },
   { name: "contact", path: "/en/contact" },
+  { name: "privacy", path: "/en/privacy" },
   { name: "portfolio", path: "/en/portfolio" },
   { name: "404", path: "/en/this-page-does-not-exist" },
   { name: "admin sign-in", path: "/en/admin" },

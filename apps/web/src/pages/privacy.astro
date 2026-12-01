@@ -1,0 +1,63 @@
+---
+import { m } from "@orkide/i18n/messages";
+import { localizeHref } from "@orkide/i18n/runtime";
+
+import PageHeader from "@/shared/components/PageHeader.astro";
+import BaseLayout from "@/shared/layouts/BaseLayout.astro";
+import { cachePage } from "@/shared/lib/cache.ts";
+import { pageAlternates } from "@/shared/lib/i18n.ts";
+import { breadcrumbNode, graph } from "@/shared/seo/json-ld.ts";
+
+/** The privacy notes: what the site keeps about a visit. The words are messages, so a product tailors them. */
+const { locale } = Astro.locals;
+const options = { locale };
+const kind = m.sheet_notes({}, options);
+const notes = [
+  [m.privacy_browser_title, m.privacy_browser_body],
+  [m.privacy_stats_title, m.privacy_stats_body],
+  [m.privacy_live_title, m.privacy_live_body],
+  [m.privacy_contact_title, m.privacy_contact_body],
+  [m.privacy_signin_title, m.privacy_signin_body],
+  [m.privacy_hosting_title, m.privacy_hosting_body],
+] as const;
+cachePage(Astro);
+---
+
+<BaseLayout
+  title={m.privacy_title({}, options)}
+  description={m.privacy_description({}, options)}
+  alternates={pageAlternates("/privacy")}
+  sheet="G-005"
+  sheetName={kind}
+  jsonLd={graph(
+    locale,
+    breadcrumbNode([
+      {
+        name: m.privacy_title({}, options),
+        path: localizeHref("/privacy", options),
+      },
+    ])
+  )}
+>
+  <PageHeader
+    sheet="G-005"
+    kind={kind}
+    title={m.privacy_title({}, options)}
+    lead={m.privacy_description({}, options)}
+  />
+  <div class="o-wrap pt-4 pb-24 md:pb-32">
+    <div class="prose-orkide max-w-(--o-measure)">
+      {notes.map(([title, body]) => (
+        <>
+          <h2>{title({}, options)}</h2>
+          <p>{body({}, options)}</p>
+        </>
+      ))}
+      <p>
+        <a href={localizeHref("/contact", options)}>
+          {m.privacy_questions({}, options)}
+        </a>
+      </p>
+    </div>
+  </div>
+</BaseLayout>

@@ -25,8 +25,9 @@ Admin: a private, client-side app at /admin where the owner and editors manage c
 │   └── Account → the signed-in user's passkeys, added, listed and removed → apps/web/src/modules/admin/account/account-page.tsx#AccountPage
 ├── 6. The editor → one form for a post or a project, with a tab per language ← see [[docs/flows/rich-text]] → apps/web/src/modules/admin/components/document-form.tsx
 │   ├── Saved → the wire body is inferred from the API's own route types → apps/web/src/modules/admin/posts/post-editor-page.tsx
+│   ├── A post's sidebar → its category and the project it is about, each a select with none by default → apps/web/src/modules/admin/posts/post-editor-page.tsx#PostEditor
 │   ├── Field problems → the API's issues keyed by path, shown beside the field → apps/web/src/modules/admin/components/document-form.tsx#issuesFrom
-│   └── The body → the Tiptap editor → apps/web/src/modules/admin/editor/rich-text-editor.tsx
+│   └── The body → the Tiptap editor; inside a code block the toolbar adds a language select → apps/web/src/modules/admin/editor/rich-text-editor.tsx
 └── 7. Shared pieces → page frames, query boundaries and stat tiles
     ├── Frames and boundaries → Suspense with a skeleton, an error boundary with a retry that also resets the query error → apps/web/src/modules/admin/components/page.tsx#QueryBoundary
     ├── Status → apps/web/src/modules/admin/components/status-badge.tsx

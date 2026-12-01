@@ -1,4 +1,4 @@
-import { contentExtensions } from "@orkide/content/extensions";
+import { CODE_LANGUAGES, contentExtensions } from "@orkide/content/extensions";
 import { m } from "@orkide/i18n/messages";
 import { Button } from "@orkide/ui/kit/button";
 import {
@@ -55,6 +55,8 @@ interface ToolbarState {
   readonly orderedList: boolean;
   readonly blockquote: boolean;
   readonly codeBlock: boolean;
+  /** The current code block's language, `""` for plain text. */
+  readonly codeLanguage: string;
   readonly link: boolean;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
@@ -68,6 +70,7 @@ const selectState = ({ editor }: { editor: Editor }): ToolbarState => ({
   canUndo: editor.can().undo(),
   code: editor.isActive("code"),
   codeBlock: editor.isActive("codeBlock"),
+  codeLanguage: String(editor.getAttributes("codeBlock").language ?? ""),
   h2: editor.isActive("heading", { level: 2 }),
   h3: editor.isActive("heading", { level: 3 }),
   h4: editor.isActive("heading", { level: 4 }),
@@ -256,6 +259,27 @@ const Toolbar = ({
         pressed={state.codeBlock}
         onPress={() => run().toggleCodeBlock().run()}
       />
+      {state.codeBlock ? (
+        <select
+          aria-label={m.admin_editor_code_language({}, options)}
+          value={state.codeLanguage}
+          onChange={(event) =>
+            run()
+              .updateAttributes("codeBlock", {
+                language: event.currentTarget.value || null,
+              })
+              .run()
+          }
+          className="o-input min-h-8 w-auto py-1 text-xs"
+        >
+          <option value="">{m.admin_editor_plain_text({}, options)}</option>
+          {Object.entries(CODE_LANGUAGES).map(([id, name]) => (
+            <option key={id} value={id}>
+              {name}
+            </option>
+          ))}
+        </select>
+      ) : null}
       <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
       <ToolButton
         icon={Link2}

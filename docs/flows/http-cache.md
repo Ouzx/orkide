@@ -6,6 +6,7 @@ Legend: ① must read
 ├── 1. Default → every API response is `private, no-store` until a handler marks it otherwise → apps/api/src/core/cache.ts#noStoreByDefault
 ├── 2. Opted in → a reader route that is identical for every visitor says so with its tags ← see [[docs/flows/reading-content]] → apps/api/src/core/cache.ts#shareable
 │   ├── Tags → `posts`, `projects`, `site`, `taxonomy` → apps/api/src/client.ts#CacheTag
+│   ├── A response tags the data it shows → a post carries `projects` too, for the project it references; a project's page carries `posts`, for the posts about it (ADR-039) → apps/api/src/modules/post/post.routes.ts
 │   ├── Lifetime → a minute in the browser, a day in the shared cache, refreshed in the background
 │   ├── A failed response → never marked shareable
 │   └── No explicit `?locale=` → private, because a negotiated language makes it visitor-specific
