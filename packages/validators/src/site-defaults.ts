@@ -11,7 +11,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
     derive: {
       cta: "Read the source",
       kicker: "Build on it",
-      lead: "Every product keeps Orkide as its upstream, so a fix or a feature made here merges into all of them.",
+      lead: "A product is a clone that keeps Orkide as its upstream remote. Its look lives in one package and its content in its own database, so every fix made here still merges into it. The products built this way are listed at ouzx.me.",
       steps: [
         {
           command: "git clone https://github.com/Ouzx/orkide",
@@ -41,7 +41,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
       contactCta: "Get in touch",
       deriveCta: "Derive a product",
       eyebrow: "Open-source template for Cloudflare Workers",
-      lead: "Orkide is a production-grade monorepo for Cloudflare: two Workers on one origin, typed end to end, with a blog, a portfolio and an admin already built. Derive a product from it and keep merging its fixes.",
+      lead: "An open-source template for web products on Cloudflare Workers. Pages and an API on one origin, sign-in with roles, an admin, a blog, a portfolio and feeds are already built and tested. Derive your product, give it your own look, and keep merging the template’s fixes.",
       parts: [
         {
           name: "Browser",
@@ -118,7 +118,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         },
       ],
       kicker: "What this site is made of",
-      lead: "Orkide is this site and the template products start from: a production-grade Cloudflare monorepo, typed end to end and open source.",
+      lead: "This site is the template itself, running as a new product does on its first day: the same code, the same admin and the shipped content.",
       meters: [
         {
           label: "Workers, one origin",
@@ -133,7 +133,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "Decisions in the ADR log",
           unit: "",
-          value: "34",
+          value: "37",
         },
         {
           label: "Framework code on reading pages",
@@ -185,7 +185,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
     derive: {
       cta: "Kaynağı oku",
       kicker: "Üzerine kur",
-      lead: "Her ürün Orkide’yi upstream olarak tutar; burada yapılan bir düzeltme ya da özellik hepsine birleşir.",
+      lead: "Bir ürün, Orkide’yi upstream remote olarak tutan bir klondur. Görünümü tek bir pakette, içeriği kendi veritabanında durur; böylece burada yapılan her düzeltme ona da birleşir. Bu yolla yapılan ürünler ouzx.me’de listeleniyor.",
       steps: [
         {
           command: "git clone https://github.com/Ouzx/orkide",
@@ -215,7 +215,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
       contactCta: "İletişime geç",
       deriveCta: "Ürün türet",
       eyebrow: "Cloudflare Workers için açık kaynak şablon",
-      lead: "Orkide, Cloudflare için üretim kalitesinde bir monorepo: tek kökende iki Worker, uçtan uca tipli; blog, portfolyo ve yönetim paneli hazır. Ondan bir ürün türet ve düzeltmelerini birleştirmeye devam et.",
+      lead: "Cloudflare Workers üzerinde web ürünleri için açık kaynak bir şablon. Tek kökende sayfalar ve API, rollerle giriş, yönetim paneli, blog, portfolyo ve beslemeler hazır ve test edilmiş olarak gelir. Ürününü türet, ona kendi görünümünü ver ve şablonun düzeltmelerini birleştirmeye devam et.",
       parts: [
         { name: "Tarayıcı", qty: "1", text: "CSS’i gömülü HTML’i alır" },
         {
@@ -288,7 +288,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         },
       ],
       kicker: "Bu site neyden yapıldı",
-      lead: "Orkide hem bu site hem de ürünlerin başladığı şablon: üretim kalitesinde, uçtan uca tipli ve açık kaynak bir Cloudflare monoreposu.",
+      lead: "Bu site şablonun kendisi; yeni bir ürünün ilk gününde çalıştığı gibi çalışıyor: aynı kod, aynı yönetim paneli ve şablonla gelen içerik.",
       meters: [
         {
           label: "Worker, tek köken",
@@ -303,7 +303,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "ADR kaydındaki karar",
           unit: "",
-          value: "34",
+          value: "37",
         },
         {
           label: "Okuma sayfalarında framework kodu",
