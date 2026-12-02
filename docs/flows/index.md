@@ -28,6 +28,8 @@ Orkide's flows: every process a person would name, grouped by area, each one a t
 │   ├── A request through the web Worker → [[docs/flows/web-request]]
 │   ├── The public pages → [[docs/flows/pages]]
 │   ├── Search, feeds and agents → [[docs/flows/seo-discovery]]
+│   ├── ① Searching the site → [[docs/flows/search]]
+│   ├── Link previews drawn per document → [[docs/flows/link-previews]]
 │   ├── ① The contact form → [[docs/flows/contact]]
 │   ├── ① Traffic analytics → [[docs/flows/analytics]]
 │   └── ① Live visitors → [[docs/flows/live-visitors]]

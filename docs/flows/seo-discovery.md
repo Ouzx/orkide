@@ -5,7 +5,7 @@ Discovery: the same published content is offered to search engines, feed readers
 ├── 1. Tags on each page → title, canonical, `hreflang` alternates, Open Graph and structured data → apps/web/src/shared/seo/Seo.astro
 │   ├── Structured data → one JSON-LD graph per page: the site, the owner, the post or project, breadcrumbs → apps/web/src/shared/seo/json-ld.ts#graph
 │   ├── The owner → the one identity the schema, the feeds and the footer read → apps/web/src/shared/site.ts#owner
-│   └── Link previews → a document's cover, else the section's artwork ← see [[docs/flows/brand-assets]]
+│   └── Link previews → a document's drawn card, else its cover, else the section's artwork, in `og:image` and `twitter:image` ← see [[docs/flows/link-previews]], [[docs/flows/brand-assets]]
 ├── 2. Sitemap → every page and document, each listing all its translations → apps/web/src/modules/discovery/sitemap.ts#buildSitemap
 │   ├── The inventory → everything published, per language, following the cursor to the end → apps/web/src/modules/discovery/discovery.data.ts#inventory
 │   └── The route → `apps/web/src/pages/sitemap.xml.ts`

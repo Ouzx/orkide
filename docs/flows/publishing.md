@@ -19,6 +19,7 @@ Publishing: an admin saves a document in one or more languages, the API validate
 │   ├── A taken slug → a UNIQUE violation answers `conflict` ← see [[docs/flows/errors]]
 │   └── Projects → the same shape, with their own columns → apps/api/src/modules/project/project.repository.ts#create
 ├── 6. Purged → the service calls `purge("posts")` (or `"projects"`) after every write, so readers see it at once ← see [[docs/flows/http-cache]] → apps/api/src/modules/post/post.service.ts#create
+│   └── Then queued → a published document's link preview is drawn by a job, never on the request ← see [[docs/flows/link-previews]] → apps/api/src/modules/preview/preview.service.ts#queuePreview
 ├── 7. Read back → the saved record returns, so the editor shows what the server stored → apps/api/src/modules/post/post.service.ts#getById
 ├── 8. Later → a scheduled document is published by the cron when its time comes ← see [[docs/flows/scheduled]] → apps/api/src/modules/post/post.service.ts#publishDue
 └── 9. Deleted → the row goes, its translations and tag links cascade, the cache is purged → apps/api/src/modules/post/post.service.ts#remove

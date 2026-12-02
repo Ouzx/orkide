@@ -16,11 +16,13 @@ import {
   toAlternates,
   toIso,
   toMedia,
+  toPreview,
   toPublication,
   toRecordTranslations,
   toTerm,
   toTerms,
 } from "../../shared/documents.ts";
+import { queuePreview } from "../preview/preview.service.ts";
 import * as repository from "./post.repository.ts";
 
 type PublishedRow = Awaited<
@@ -126,6 +128,7 @@ export const getPublished = async (
     author: row.author,
     html: row.body.html,
     markdown: row.body.markdown,
+    preview: toPreview(row.previews),
     project: toProjectCard(row.project, locale),
     seoDescription: translation.seoDescription,
     seoTitle: translation.seoTitle,
@@ -159,8 +162,10 @@ export const create = async (
   input: PostInput,
   authorId: string
 ): Promise<PostRecord> => {
-  const id = await repository.create({ ...toWrite(input), authorId });
+  const write = toWrite(input);
+  const id = await repository.create({ ...write, authorId });
   await purge("posts");
+  await queuePreview("post", id, write.status);
   return getById(id);
 };
 
@@ -169,8 +174,10 @@ export const update = async (
   input: PostInput
 ): Promise<PostRecord> => {
   const previous = await getById(id);
-  await repository.update(id, toWrite(input, previous));
+  const write = toWrite(input, previous);
+  await repository.update(id, write);
   await purge("posts");
+  await queuePreview("post", id, write.status);
   return getById(id);
 };
 

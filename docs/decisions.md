@@ -51,9 +51,12 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-036 · Orkide's flows as tree docs
 ├── Every doc a tree doc, 2026-11-30
 │   └── ADR-037 · Every doc is a tree doc, converted in place
-└── Code and cross-references, 2026-12-02
-    ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
-    └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+├── Code and cross-references, 2026-12-02
+│   ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
+│   └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+└── Search and link previews, 2026-12-02
+    ├── ADR-046 · ① Search with D1's FTS5, kept by triggers, cached per query → packages/db/migrations/20261202015933_search/migration.sql
+    └── ADR-047 · ① Link previews drawn by the Images binding in a queue job → apps/api/src/modules/preview/preview.card.ts#drawCard
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -291,3 +294,15 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** a post often writes about one of the portfolio's projects, and the two pages could not link to each other except by hand in the body.
 - **Decision:** `post.project_id` is a nullable reference to `project`, set to null when the project is deleted. The post's detail carries the project's card (`project`: slug, title, summary, cover) only when that project is published in the same language. The posts about a project come from the existing list endpoint with `?project=<slug>`, so they share its pagination and its cache, and only a published project matches. Caching stays coarse: a response is tagged with the data it shows, so a post's API response and page carry `projects` as well as `posts`, and a project's page carries `posts`. Any post write, cron publication or deletion therefore purges every project page, and any project write every post page, whatever the old or new reference.
 - **Consequences:** no per-document tags were needed, and a reference that changes purges both the old and the new project's page. The cost is broader purges, cheap at a portfolio's size. The admin's post editor has a project picker (none by default). One project per post; several would need a join table.
+
+## ADR-046 · Search with D1's FTS5, kept by triggers, cached per query
+
+- **Context:** readers needed to search posts and projects in their language. D1 ships SQLite's FTS5; Drizzle cannot model a virtual table. Translations are written by the services (as a delete and an insert on every save), by the scheduling cron, by SQL imports and by the re-render script.
+- **Decision:** one FTS5 table over every translation's title, summary and Markdown body, created in a custom migration (`db:generate --custom`, hand-written SQL in a generated folder) and kept in step by `AFTER INSERT/UPDATE/DELETE` triggers on both translation tables, not by the services' batches: a trigger cannot be forgotten by a new writer. Drafts are indexed and filtered by status at query time, so publishing touches no index. `GET /api/search` quotes each word (the last as a prefix) so no FTS5 syntax reaches the database, ranks title over summary over body with `bm25`, and returns snippets as text-and-match segments, never markup. The response and the `/search` page are cached per URL under `posts` and `projects`, like a listing's cursor: a query is part of a pure URL, and misses are bounded by the visitor's API rate limit.
+- **Consequences:** the standard `wrangler d1 export` refuses a database with a virtual table ([[docs/operations]] says what to do instead). Tests empty every table but the index's shadow tables. A product's own writers keep the index for free; a product with a third searchable kind adds its triggers and a join.
+
+## ADR-047 · Link previews drawn by the Images binding in a queue job
+
+- **Context:** pages shared fixed section artwork. A card per post and project must not slow saving, and the account is on the Workers Free plan: 10 ms of CPU per invocation, queue consumers included. Satori with resvg-wasm (or any WebAssembly rasterizer) would add megabytes to the API Worker and needs far more than 10 ms to draw 1200×630; the 64 MiB size limit allows it, the CPU limit does not. Browser Rendering costs ten minutes a day on the Free plan. The Images binding, already bound for media variants, draws image overlays and, since September 2026, text in a given font.
+- **Decision:** a `preview.render` job draws the card of each translation of a published document with the Images binding: the work happens in Cloudflare's image service and the Worker only waits, so no renderer is bundled (the API Worker grew from 6405.99 KiB to 6427.75 KiB uncompressed, 1446.71 to 1453.57 KiB gzip). The card is data (a base image and text or image layers) returned by one file, `preview.card.ts`, which a product replaces; its fonts and base are the site's own files, fetched by URL. The PNG is stored as `media/<sha256>.png` and served by the media route; a `link_preview` row per translation records it with the digest of the card's data, so an unchanged card is never drawn again. Saves queue the job; the cron queues what is missing, which is also the backfill.
+- **Consequences:** Miniflare's Images binding draws no layers, so a local card is the blank base; the real lettering is seen only after deploy. Positions are set in pixels and titles wrap by approximate glyph widths. The web Worker's page cache shows a new card within five minutes, as after the cron. Superseded cards stay in R2, unlinked.

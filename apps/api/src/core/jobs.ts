@@ -9,6 +9,12 @@ import { env } from "cloudflare:workers";
 export const jobSchema = z.discriminatedUnion("type", [
   /** Email the site owner about a new contact message. */
   z.object({ messageId: idSchema, type: z.literal("contact.notify-owner") }),
+  /** Draw the link-preview cards of a published post or project whose card changed. */
+  z.object({
+    id: idSchema,
+    kind: z.enum(["post", "project"]),
+    type: z.literal("preview.render"),
+  }),
 ]);
 
 export type Job = z.infer<typeof jobSchema>;

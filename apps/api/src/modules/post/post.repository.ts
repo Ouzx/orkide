@@ -84,6 +84,7 @@ export const findPublishedBySlug = async (locale: Locale, slug: string) => {
         ...publicRelations(locale),
         attachments: { with: localized(locale) },
         author: { columns: { image: true, name: true } },
+        previews: { columns: { key: true }, where: { locale } },
         project: {
           columns: { status: true },
           with: {

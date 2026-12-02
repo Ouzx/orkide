@@ -1,0 +1,179 @@
+---
+import { m } from "@orkide/i18n/messages";
+import { localizeHref } from "@orkide/i18n/runtime";
+import { SEARCH_MAX_PAGE } from "@orkide/validators/search";
+
+import { search } from "@/modules/search/search.data.ts";
+import EmptyState from "@/shared/components/EmptyState.astro";
+import PageHeader from "@/shared/components/PageHeader.astro";
+import BaseLayout from "@/shared/layouts/BaseLayout.astro";
+import { cachePage } from "@/shared/lib/cache.ts";
+import { asVisitor } from "@/shared/lib/forward.ts";
+import { formatDate, pageAlternates } from "@/shared/lib/i18n.ts";
+import { sheetNumber } from "@/shared/lib/sheet.ts";
+import { breadcrumbNode, graph } from "@/shared/seo/json-ld.ts";
+
+/**
+ * The search sheet: a form that submits to its own URL, and the published posts and projects that
+ * match `?q=`. The page is a function of its URL, so each query is cached like a listing's cursor
+ * (ADR-046), and the API call counts against the visitor's rate limit.
+ */
+const { locale } = Astro.locals;
+const options = { locale };
+const q = (Astro.url.searchParams.get("q") ?? "").trim().slice(0, 100);
+const page = Math.min(
+  SEARCH_MAX_PAGE,
+  Math.max(1, Math.trunc(Number(Astro.url.searchParams.get("page")) || 1))
+);
+const results =
+  q.length >= 2
+    ? await search(q, locale, page, asVisitor(Astro.request))
+    : undefined;
+cachePage(Astro, "posts", "projects");
+
+const path = localizeHref("/search", options);
+const pageHref = (number: number) =>
+  `${path}?q=${encodeURIComponent(q)}${number > 1 ? `&page=${number}` : ""}`;
+const kind = m.sheet_index({}, options);
+const sections = {
+  post: { href: "/blog", name: m.blog_title({}, options), prefix: "D" },
+  project: {
+    href: "/portfolio",
+    name: m.portfolio_title({}, options),
+    prefix: "P",
+  },
+} as const;
+---
+
+<BaseLayout
+  title={m.search_title({}, options)}
+  description={m.search_description({}, options)}
+  alternates={pageAlternates("/search")}
+  noindex={q !== ""}
+  sheet="G-006"
+  sheetName={kind}
+  jsonLd={graph(
+    locale,
+    breadcrumbNode([{ name: m.search_title({}, options), path }])
+  )}
+>
+  <PageHeader
+    sheet="G-006"
+    kind={kind}
+    title={m.search_title({}, options)}
+    lead={m.search_description({}, options)}
+  />
+  <div class="o-wrap pt-6 pb-24 md:pb-32">
+    <form
+      role="search"
+      method="get"
+      action={path}
+      class="flex max-w-(--o-measure) flex-wrap items-end gap-3"
+    >
+      <div class="o-field min-w-0 grow">
+        <label for="search-q" class="o-label">
+          {m.search_label({}, options)}
+        </label>
+        <div class="o-ctl">
+          <input
+            id="search-q"
+            class="o-input"
+            type="search"
+            name="q"
+            value={q}
+            minlength="2"
+            maxlength="100"
+            required
+            aria-describedby="search-hint"
+          />
+        </div>
+        <p id="search-hint" class="m-0 text-sm text-ink-2">
+          {m.search_hint({}, options)}
+        </p>
+      </div>
+      <button type="submit" class="o-btn o-btn-primary mb-7">
+        {m.search_submit({}, options)}
+      </button>
+    </form>
+
+    {results && (
+      <section aria-labelledby="search-results" class="mt-12">
+        <h2 id="search-results" class="o-label m-0">
+          {m.search_results({ query: q }, options)}
+        </h2>
+        {results.items.length > 0 ? (
+          <ol class="o-index mt-4">
+            {results.items.map((hit) => {
+              const section = sections[hit.kind];
+              return (
+                <li class="o-row">
+                  <span class="o-row-no" aria-hidden="true">
+                    {sheetNumber(section.prefix, hit.publishedAt)}
+                  </span>
+                  <div class="min-w-0">
+                    <h3 class="o-row-title">
+                      <a
+                        href={localizeHref(
+                          `${section.href}/${hit.slug}`,
+                          options
+                        )}
+                      >
+                        {hit.title}
+                      </a>
+                    </h3>
+                    <p class="o-row-sum">
+                      {hit.snippet.map((part) =>
+                        part.match ? (
+                          <mark class="bg-transparent text-mark-ink">
+                            {part.text}
+                          </mark>
+                        ) : (
+                          part.text
+                        )
+                      )}
+                    </p>
+                  </div>
+                  <span class="o-row-meta">{section.name}</span>
+                  <span class="o-row-meta">
+                    {hit.publishedAt && (
+                      <time datetime={hit.publishedAt}>
+                        {formatDate(hit.publishedAt, locale, "medium")}
+                      </time>
+                    )}
+                  </span>
+                  <span class="o-row-meta" />
+                  <span class="o-row-go" aria-hidden="true">
+                    {m.index_open({}, options)} →
+                  </span>
+                </li>
+              );
+            })}
+          </ol>
+        ) : (
+          <EmptyState message={m.search_empty({ query: q }, options)} />
+        )}
+        {(page > 1 || results.nextPage) && (
+          <nav
+            aria-label={m.blog_pagination({}, options)}
+            class="mt-12 flex justify-between gap-4"
+          >
+            {page > 1 ? (
+              <a href={pageHref(1)} class="o-btn">
+                <span aria-hidden="true">←</span>
+                {m.search_first({}, options)}
+              </a>
+            ) : (
+              <span />
+            )}
+            {results.nextPage && (
+              <a href={pageHref(results.nextPage)} rel="next" class="o-btn">
+                {m.search_more({}, options)}
+                <span aria-hidden="true">→</span>
+              </a>
+            )}
+          </nav>
+        )}
+      </section>
+    )}
+  </div>
+</BaseLayout>

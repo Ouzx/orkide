@@ -130,6 +130,8 @@ export const documentDetailSchema = documentSummarySchema.extend({
   html: z.string(),
   /** The same content as Markdown, for `.md` alternates, feeds and AI agents. */
   markdown: z.string(),
+  /** URL of the drawn link-preview image (1200×630); `null` until it is drawn. */
+  preview: z.string().nullable(),
   seoDescription: z.string().nullable(),
   seoTitle: z.string().nullable(),
   updatedAt: isoDateSchema,

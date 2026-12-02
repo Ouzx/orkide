@@ -24,6 +24,7 @@ const links = [
   { href: "/blog", label: m.nav_blog({}, options) },
   { href: "/portfolio", label: m.nav_portfolio({}, options) },
   { href: "/contact", label: m.nav_contact({}, options) },
+  { href: "/search", label: m.nav_search({}, options) },
 ].map((link) => ({
   ...link,
   current: path === link.href || path.startsWith(`${link.href}/`),

@@ -29,6 +29,8 @@ const stable: Record<
     width: 1200,
   },
   "og-blog": { file: "og-blog.jpg", format: "jpeg", height: 630, width: 1200 },
+  /** The blank card the API draws link previews on; PNG keeps its lines crisp under the text. */
+  "og-card": { file: "og-card.png", format: "png", height: 630, width: 1200 },
   "og-default": {
     file: "og-default.jpg",
     format: "jpeg",

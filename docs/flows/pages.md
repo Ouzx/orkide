@@ -29,12 +29,13 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 │   └── The plate → a truss, floor plan, flange or wall section, seeded so the server, the browser and the admin draw it alike → apps/web/src/modules/portfolio/plate-art.ts#plateArt
 ├── 5. Contact (G-004) → a request for information ← see [[docs/flows/contact]]
 ├── 6. Privacy (G-005) → general notes: what the site keeps about a visit, every word a message so a product tailors it; no consent banner, since nothing asks for consent ← see [[docs/flows/visitor-privacy]] → apps/web/src/pages/privacy.astro
-├── 7. Not found and errors → void sheets X-404 and X-500, in the current language → apps/web/src/pages/500.astro
+├── 7. Search (G-006) → a form and the matching posts and projects as rows of a drawing index ← see [[docs/flows/search]] → apps/web/src/pages/search.astro
+├── 8. Not found and errors → void sheets X-404 and X-500, in the current language → apps/web/src/pages/500.astro
 │   └── The panel → apps/web/src/shared/components/ErrorPanel.astro
-├── 8. A document's number → a stable sheet number from its date: D-YYMMDD for a post, P-YYMMDD for a project → apps/web/src/shared/lib/sheet.ts#sheetNumber
-├── 9. Cached → each page declares its tags, so a write purges exactly the pages that show it ← see [[docs/flows/http-cache]] → apps/web/src/shared/lib/cache.ts#cachePage
-├── 10. Counted → the beacon starts on every public page, never in the admin ← see [[docs/flows/analytics]], [[docs/flows/live-visitors]] → apps/web/src/shared/analytics/beacon.ts
-└── 11. Seeded randomness → a seed makes a drawing identical everywhere → apps/web/src/shared/lib/random.ts#seeded
+├── 9. A document's number → a stable sheet number from its date: D-YYMMDD for a post, P-YYMMDD for a project → apps/web/src/shared/lib/sheet.ts#sheetNumber
+├── 10. Cached → each page declares its tags, so a write purges exactly the pages that show it ← see [[docs/flows/http-cache]] → apps/web/src/shared/lib/cache.ts#cachePage
+├── 11. Counted → the beacon starts on every public page, never in the admin ← see [[docs/flows/analytics]], [[docs/flows/live-visitors]] → apps/web/src/shared/analytics/beacon.ts
+└── 12. Seeded randomness → a seed makes a drawing identical everywhere → apps/web/src/shared/lib/random.ts#seeded
 ```
 
 Whole files, for a change outside the symbols the nodes name:

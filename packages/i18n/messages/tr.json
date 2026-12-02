@@ -5,6 +5,7 @@
   "nav_blog": "Blog",
   "nav_portfolio": "Portfolyo",
   "nav_contact": "İletişim",
+  "nav_search": "Ara",
   "nav_admin": "Panel",
   "a11y_skip_to_content": "İçeriğe geç",
   "motion_reduce": "Hareketi azalt",
@@ -359,5 +360,14 @@
   "admin_site_f_source_cta": "Kaynak düğmesi",
   "admin_site_f_parts": "Parça listesi",
   "admin_site_f_qty": "Adet",
-  "home_rfi_note": "Gelen kutusuna yaz. Yanıtlar e-postayla gelir."
+  "home_rfi_note": "Gelen kutusuna yaz. Yanıtlar e-postayla gelir.",
+  "search_title": "Arama",
+  "search_description": "Yazıları ve projeleri içlerindeki kelimelerle bulun.",
+  "search_label": "Aranacak kelimeler",
+  "search_submit": "Ara",
+  "search_results": "“{query}” için sonuçlar",
+  "search_empty": "Yayımlanmış hiçbir şey “{query}” ile eşleşmiyor.",
+  "search_hint": "En az iki harf ya da rakam yazın.",
+  "search_more": "Daha fazla sonuç",
+  "search_first": "İlk sonuçlar"
 }

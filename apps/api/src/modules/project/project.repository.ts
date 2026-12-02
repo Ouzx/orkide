@@ -34,7 +34,10 @@ export const findPublishedBySlug = async (locale: Locale, slug: string) => {
   const [row, body] = await db.batch([
     db.query.project.findFirst({
       where: { status: "published", translations: { locale, slug } },
-      with: publicRelations(locale),
+      with: {
+        ...publicRelations(locale),
+        previews: { columns: { key: true }, where: { locale } },
+      },
     }),
     db.query.projectTranslation.findFirst({
       columns: { html: true, markdown: true },

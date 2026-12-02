@@ -14,10 +14,12 @@ import {
   toAlternates,
   toIso,
   toMedia,
+  toPreview,
   toPublication,
   toRecordTranslations,
   toTerms,
 } from "../../shared/documents.ts";
+import { queuePreview } from "../preview/preview.service.ts";
 import * as repository from "./project.repository.ts";
 
 type ListRow = Awaited<ReturnType<typeof repository.listPublished>>[number];
@@ -94,6 +96,7 @@ export const getPublished = async (
     completedAt: toIso(row.completedAt),
     html: row.body.html,
     markdown: row.body.markdown,
+    preview: toPreview(row.previews),
     seoDescription: translation.seoDescription,
     seoTitle: translation.seoTitle,
     startedAt: toIso(row.startedAt),
@@ -131,8 +134,10 @@ const toWrite = (
 });
 
 export const create = async (input: ProjectInput): Promise<ProjectRecord> => {
-  const id = await repository.create(toWrite(input));
+  const write = toWrite(input);
+  const id = await repository.create(write);
   await purge("projects");
+  await queuePreview("project", id, write.status);
   return getById(id);
 };
 
@@ -141,8 +146,10 @@ export const update = async (
   input: ProjectInput
 ): Promise<ProjectRecord> => {
   const previous = await getById(id);
-  await repository.update(id, toWrite(input, previous));
+  const write = toWrite(input, previous);
+  await repository.update(id, write);
   await purge("projects");
+  await queuePreview("project", id, write.status);
   return getById(id);
 };
 
