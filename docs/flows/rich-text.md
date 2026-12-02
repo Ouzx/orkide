@@ -52,13 +52,13 @@ Content is stored as JSON (`content`), with `html` and `markdown` derived column
 
 ## Code blocks
 
-highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript (also `jsx`), JSON, Bash (also `shell`, `sh`), CSS, HTML (XML), SQL, Rust, Python, YAML, TOML (INI), diff and Markdown. A known block becomes `<pre><code class="language-<id>">` with tokens as `<span class="hljs-…">`; a skin colours them (the Blueprint's rules are in `globals.css`, under `.prose-orkide pre`). The Markdown keeps the fence and its language.
+highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript (also `jsx`), JSON, Bash (also `shell`, `sh`), CSS, HTML (XML), SQL, Rust, Python, YAML, TOML (INI), diff and Markdown. A known block becomes `<pre tabindex="0"><code class="language-<id>">` with tokens as `<span class="hljs-…">`; a skin colours them (the Blueprint's rules are in `globals.css`, under `.prose-orkide pre`). Every block, known or not, is focusable (`tabindex="0"`, like `.table-scroll`), so a keyboard can scroll a line wider than the sheet (axe `scrollable-region-focusable`), and shows the sheet's focus ring (`pre:focus-visible`). The Markdown keeps the fence and its language.
 
 ## Our blocks
 
 | Block | Stored as | HTML (the class contract a skin styles) | Markdown |
 | --- | --- | --- | --- |
-| Code block | `codeBlock` with `language` | `<pre><code class="language-<id>">` with `hljs-*` spans | a fence one backtick longer than the longest backtick run inside, three at least, so a fence in the code reads back as code |
+| Code block | `codeBlock` with `language` | `<pre tabindex="0"><code class="language-<id>">` with `hljs-*` spans, focusable to scroll by keyboard, with a `:focus-visible` ring | a fence one backtick longer than the longest backtick run inside, three at least, so a fence in the code reads back as code |
 | Table | `table` › `tableRow` › `tableHeader` / `tableCell` › blocks | `<div class="table-scroll" tabindex="0"><table><tbody>…`, `colspan`/`rowspan` kept, widths and alignment dropped | a GFM table; merged cells come out split, so content export leaves such a document out |
 | Callout | `callout` with `kind: note \| warning`, around blocks | `<div class="callout callout-note" data-callout="note" role="note">` | GitHub's alert, `> [!NOTE]` or `> [!WARNING]` |
 | Collapsible section | `details` › `detailsSummary` (plain text) + blocks | `<details class="details"><summary>…</summary>…</details>`, closed | the same HTML, with Markdown inside |

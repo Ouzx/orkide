@@ -362,6 +362,12 @@
       tab-size: 2;
     }
 
+    /* A code block takes focus so a keyboard can scroll it; it shows the sheet's focus ring. */
+    & pre:focus-visible {
+      outline: 2px solid var(--o-focus);
+      outline-offset: 3px;
+    }
+
     /*
      * Highlighted code (highlight.js classes, rendered on the server): redline keywords, the
      * print's green and amber for values, comments in the secondary ink. Every colour is a token,
