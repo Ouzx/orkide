@@ -3,7 +3,7 @@
  * Workers and their resources, creates what Wrangler can create (D1, R2, the queue and its
  * dead-letter queue, the Flagship app), writes the new names and ids into the config, and prints
  * the steps left to do by hand. Run it once, from the repository root, after `pnpm install` and
- * `pnpm exec wrangler login`:
+ * `pnpm --filter @orkide/api exec wrangler login`:
  *
  *   pnpm derive <name> --domain <domain> --email <you@example.com> --account-id <id> [--workers-subdomain <sub>] [--dry-run]
  *
@@ -57,7 +57,7 @@ const email = await ask(
   values.email
 );
 const accountId = await ask(
-  "Cloudflare account id (`pnpm exec wrangler whoami`)",
+  "Cloudflare account id (`pnpm --filter @orkide/api exec wrangler whoami`)",
   values["account-id"] ?? process.env.CLOUDFLARE_ACCOUNT_ID
 );
 const workersSubdomain = values["workers-subdomain"] ?? "";
@@ -72,7 +72,8 @@ if (!/^[a-z][a-z0-9-]{1,40}[a-z0-9]$/u.test(name)) {
 if (!/^[a-z0-9.-]+\.[a-z]{2,}$/u.test(domain)) {
   fail(`"${domain}" is not a domain name.`);
 }
-if (!email.includes("@")) {
+// It lands inside a JSON string in wrangler.jsonc, so quotes, backslashes and spaces are refused.
+if (!/^[^\s"\\<>,@]+@[^\s"\\<>,@]+\.[^\s"\\<>,@]+$/u.test(email)) {
   fail(`"${email}" is not an email address.`);
 }
 if (!/^[0-9a-f]{32}$/u.test(accountId)) {
@@ -224,7 +225,8 @@ const changes = Object.entries(edits).map(([file, replacements]) => {
       );
     }
     pattern.lastIndex = 0;
-    after = after.replace(pattern, replacement);
+    // A replacer function, so a `$` in a value is written as it is.
+    after = after.replace(pattern, () => replacement);
   }
   return { after, before, file };
 });
@@ -261,10 +263,11 @@ Left to do by hand (\`pnpm exec wrangler\` runs in apps/api, \`pnpm --filter\` a
      pnpm exec wrangler flagship flags create ${flagsAppId} contact-form --default on
      pnpm exec wrangler flagship flags create ${flagsAppId} live-visitors --default on
 
-3. Secrets. The API refuses to start without them (Better Auth checks its environment at boot):
+3. Secrets. The API refuses to start without BETTER_AUTH_SECRET (Better Auth checks it at boot);
+   the rest switch a feature on:
      BETTER_AUTH_SECRET    32+ random characters: openssl rand -base64 32
-     GITHUB_CLIENT_ID      a GitHub OAuth app, homepage https://${domain},
-     GITHUB_CLIENT_SECRET    callback https://${domain}/api/auth/callback/github
+     GITHUB_CLIENT_ID      optional: GitHub sign-in, through an OAuth app with homepage
+     GITHUB_CLIENT_SECRET    https://${domain} and callback https://${domain}/api/auth/callback/github
      TURNSTILE_SECRET_KEY  the widget's secret (step 1)
      RESEND_API_KEY        Resend, for the contact notification (a placeholder until you have one)
      ANALYTICS_API_TOKEN   an API token with Account Analytics: Read, for the admin's stats
@@ -274,6 +277,9 @@ Left to do by hand (\`pnpm exec wrangler\` runs in apps/api, \`pnpm --filter\` a
      pnpm exec wrangler deploy --secrets-file <that file>     # apps/api; then delete the file
      pnpm --filter @orkide/web deploy
    Later changes: pnpm exec wrangler secret put <NAME>
+   The first owner, without GitHub: pnpm exec wrangler secret put SETUP_TOKEN (32+ characters),
+   sign in once at https://${domain}/en/admin/sign-in under "First sign-in" with ${email} and
+   that token, add a passkey, then pnpm exec wrangler secret delete SETUP_TOKEN (docs/operations.md).
 
 4. Custom domain. ${domain} must be a zone on this Cloudflare account; deploying the web Worker
    attaches it (routes in apps/web/wrangler.jsonc). ${

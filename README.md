@@ -36,7 +36,7 @@ git remote set-url --push upstream DISABLED
 git remote add origin <your repository>
 git push -u origin main
 pnpm install
-pnpm exec wrangler login
+pnpm --filter @orkide/api exec wrangler login
 ```
 
 Then run the setup once, from the repository root:
@@ -46,7 +46,7 @@ pnpm derive my-app --domain example.com --email you@example.com --account-id <id
 pnpm derive my-app --domain example.com --email you@example.com --account-id <id>
 ```
 
-The first command prints every command and file change without doing anything. The second renames both Workers and their resources in `apps/*/wrangler.jsonc`, creates the D1 database, the R2 bucket, the queue and its dead-letter queue and the Flagship app, and writes their ids into the config. It then prints what is left by hand: the Turnstile widget, the secrets and what each is for, the custom domain, and the first deploy. The account id is in `pnpm exec wrangler whoami`.
+The first command prints every command and file change without doing anything. The second renames both Workers and their resources in `apps/*/wrangler.jsonc`, creates the D1 database, the R2 bucket, the queue and its dead-letter queue and the Flagship app, and writes their ids into the config. It then prints what is left by hand: the Turnstile widget, the secrets and what each is for, the custom domain, and the first deploy. The account id is in `pnpm --filter @orkide/api exec wrangler whoami`.
 
 Keep the folder layout and the `@orkide/*` package names: renaming them turns every later merge into conflicts.
 
