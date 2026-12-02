@@ -1,8 +1,11 @@
 import type { Locale } from "@orkide/i18n";
 import { m } from "@orkide/i18n/messages";
 import { Button } from "@orkide/ui/kit/button";
+import { Input } from "@orkide/ui/kit/input";
+import { Label } from "@orkide/ui/kit/label";
 import { Fingerprint } from "lucide-react";
 import { useState } from "react";
+import type { FormEvent } from "react";
 
 import { authClient } from "./auth-client.ts";
 
@@ -19,8 +22,90 @@ const GitHubMark = () => (
 );
 
 /**
- * Sign-in screen: GitHub OAuth (restricted to allow-listed emails by the API) or a passkey that
- * was registered from the Account page.
+ * First sign-in on a site with no owner (ADR-043): an allow-listed email and the `SETUP_TOKEN`
+ * secret create the owner, who registers a passkey straight away. Collapsed, since it is used once.
+ */
+const SetupOwner = ({
+  locale,
+  callbackPath,
+}: {
+  readonly locale: Locale;
+  readonly callbackPath: string;
+}) => {
+  const options = { locale };
+  const [pending, setPending] = useState(false);
+  const [failed, setFailed] = useState(false);
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    setPending(true);
+    setFailed(false);
+    const result = await authClient.$fetch("/setup/owner", {
+      body: { email: form.get("email"), token: form.get("token") },
+      method: "POST",
+    });
+    if (result.error) {
+      setFailed(true);
+      setPending(false);
+      return;
+    }
+    // The owner is signed in; without a passkey they could not come back once the token is gone.
+    const passkey = await authClient.passkey.addPasskey();
+    globalThis.location.assign(
+      passkey?.error ? `${callbackPath}/account` : callbackPath
+    );
+  };
+
+  return (
+    <details className="border-t pt-4">
+      <summary className="o-label cursor-pointer">
+        {m.admin_setup_title({}, options)}
+      </summary>
+      <form onSubmit={submit} className="mt-4 grid gap-3">
+        <p className="m-0 text-sm text-ink-2">
+          {m.admin_setup_lead({}, options)}
+        </p>
+        <div className="space-y-1.5">
+          <Label htmlFor="setup-email">
+            {m.admin_setup_email({}, options)}
+          </Label>
+          <Input
+            id="setup-email"
+            name="email"
+            type="email"
+            autoComplete="email"
+            required
+          />
+        </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="setup-token">
+            {m.admin_setup_token({}, options)}
+          </Label>
+          <Input
+            id="setup-token"
+            name="token"
+            type="password"
+            autoComplete="off"
+            required
+          />
+        </div>
+        <Button type="submit" variant="outline" disabled={pending}>
+          {m.admin_setup_submit({}, options)}
+        </Button>
+        {failed ? (
+          <p role="alert" className="o-err">
+            {m.admin_setup_failed({}, options)}
+          </p>
+        ) : null}
+      </form>
+    </details>
+  );
+};
+
+/**
+ * Sign-in screen: GitHub OAuth (restricted to allow-listed emails by the API), a passkey that
+ * was registered from the Account page, or, once, the first owner's setup.
  */
 export const SignIn = ({
   locale,
@@ -102,6 +187,7 @@ export const SignIn = ({
               {m.admin_sign_in_failed({}, options)}
             </p>
           ) : null}
+          <SetupOwner locale={locale} callbackPath={callbackPath} />
         </div>
       </div>
     </main>

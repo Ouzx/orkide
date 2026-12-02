@@ -100,6 +100,20 @@ const ProjectEditor = ({
       canSave={canSave}
       issues={issues}
       saving={save.isPending}
+      preview={
+        project
+          ? {
+              mint: (previewLocale) =>
+                parseResponse(
+                  api.api.admin.projects[":id"].preview.$post({
+                    json: { locale: previewLocale },
+                    param: { id: project.id },
+                  })
+                ),
+              section: "/portfolio",
+            }
+          : undefined
+      }
       onSubmit={(draft) =>
         save.mutate({
           ...draft,

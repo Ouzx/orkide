@@ -7,7 +7,7 @@ import IndexHead from "@/modules/blog/IndexHead.astro";
 import PostEntry from "@/modules/blog/PostEntry.astro";
 import { getProject } from "@/modules/portfolio/portfolio.data.ts";
 import DocumentArticle from "@/shared/components/DocumentArticle.astro";
-import { cachePage } from "@/shared/lib/cache.ts";
+import { cachePage, previewPage } from "@/shared/lib/cache.ts";
 import { asVisitor } from "@/shared/lib/forward.ts";
 import { languageTag } from "@/shared/lib/i18n.ts";
 import { parseDocumentParam, markdownResponse } from "@/shared/lib/markdown.ts";
@@ -19,16 +19,22 @@ const { locale } = Astro.locals;
 const options = { locale };
 const { slug, markdown } = parseDocumentParam(Astro.params.slug);
 const visitor = asVisitor(Astro.request);
-const project = await getProject(slug, locale, visitor);
+// A preview token (ADR-044) opens the saved project at any status, outside every cache.
+const preview = Astro.url.searchParams.get("preview");
+const project = await getProject(slug, locale, visitor, preview);
 if (!project) {
   return notFound(Astro, locale);
 }
 
 const path = localizeHref(`/portfolio/${project.slug}`, options);
-// The page ends with the posts about the project, so a post write purges it too.
-cachePage(Astro, "projects", "posts");
+if (preview) {
+  previewPage(Astro);
+} else {
+  // The page ends with the posts about the project, so a post write purges it too.
+  cachePage(Astro, "projects", "posts");
+}
 // `<url>.md` and `Accept: text/markdown` (rewritten by the middleware) get the Markdown variant.
-if (markdown) {
+if (markdown && !preview) {
   return markdownResponse(project, absoluteUrl(path));
 }
 const posts = await listPosts(

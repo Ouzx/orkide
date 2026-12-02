@@ -84,6 +84,9 @@ interface Translated {
   readonly locale: Locale;
 }
 
+/** Which document a reader page shows: a published one by its slug, or any one by id (a preview). */
+export type DetailMatch = { readonly slug: string } | { readonly id: string };
+
 /** Picks the translation for `locale`; documents without one are not served in that locale. */
 export const pickTranslation = <T extends Translated>(
   translations: readonly T[],

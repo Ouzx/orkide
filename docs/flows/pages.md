@@ -14,7 +14,7 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 ├── 2. Home (G-001) → the cover, Section A–A, the schedule, the latest posts, selected plates, the assembly steps and a request for information ← see [[docs/flows/site-content]] → `apps/web/src/pages/index.astro`
 │   └── Data → three posts, the projects and the site's words, fetched together
 ├── 3. Blog (G-002) → the drawing index, newest first, a page at a time by cursor ← see [[docs/flows/reading-content]] → apps/web/src/pages/blog/index.astro
-│   ├── A post → a detail sheet with its cover, a contents column, the project it is about as a small plate above the contents, attachments and the Markdown alternate → `apps/web/src/pages/blog/[slug].astro`
+│   ├── A post → a detail sheet with its cover, a contents column, the project it is about as a small plate above the contents, attachments and the Markdown alternate; with `?preview=`, the saved draft, uncached ← see [[docs/flows/publishing]] → `apps/web/src/pages/blog/[slug].astro`
 │   ├── The article → shared by posts and projects → apps/web/src/shared/components/DocumentArticle.astro
 │   ├── Filters → by category or tag ← see [[docs/flows/taxonomy]] → `apps/web/src/pages/blog/category/[slug].astro`
 │   ├── The tag filter → `apps/web/src/pages/blog/tag/[slug].astro`
@@ -23,7 +23,7 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 │       ├── apps/web/src/modules/blog/PostEntry.astro
 │       └── apps/web/src/modules/blog/Pagination.astro
 ├── 4. Portfolio (G-003) → plates, each with artwork drawn from the project's slug → apps/web/src/pages/portfolio/index.astro
-│   ├── A project → a detail sheet, with its timeline and links, ending with the posts about it as rows of the drawing index → `apps/web/src/pages/portfolio/[slug].astro`
+│   ├── A project → a detail sheet, with its timeline and links, ending with the posts about it as rows of the drawing index; previewed the same way → `apps/web/src/pages/portfolio/[slug].astro`
 │   ├── A card → apps/web/src/modules/portfolio/ProjectCard.astro
 │   ├── Its markup → apps/web/src/modules/portfolio/PlateArt.astro
 │   └── The plate → a truss, floor plan, flange or wall section, seeded so the server, the browser and the admin draw it alike → apps/web/src/modules/portfolio/plate-art.ts#plateArt
@@ -50,4 +50,4 @@ Every page passes its drawing number and name, which show in the title strip, th
 
 ## Cached
 
-A page is a pure function of its URL: no cookies or per-visitor data in the rendered HTML, preferences live in the browser, and `cachePage(Astro, ...tags)` is called on every public page. The admin page is the exception: private and never cached ([[docs/flows/admin]]).
+A page is a pure function of its URL: no cookies or per-visitor data in the rendered HTML, preferences live in the browser, and `cachePage(Astro, ...tags)` is called on every public page, except a preview (`?preview=`), which calls `previewPage` instead and is never cached. The admin page is the exception: private and never cached ([[docs/flows/admin]]).

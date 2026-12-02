@@ -15,6 +15,8 @@ Legend: ① must read
 │   ├── Security headers → apps/web/src/worker.ts, apps/api/src/core/middleware/security.ts#security
 │   ├── Hashed CSP → apps/web/astro.config.ts
 │   ├── Auth and roles → packages/auth/src/permissions.ts, apps/api/src/core/middleware/auth.ts#requirePermission ← see [[docs/flows/auth]]
+│   ├── ① First owner, once → a setup token, constant-time, single use, void once an owner exists (ADR-043) ← see [[docs/flows/auth]] → packages/auth/src/setup-owner.ts#setupOwner
+│   ├── ① Draft preview → a signed ten-minute token for one document and locale, never cached, noindex (ADR-044) ← see [[docs/flows/publishing]] → apps/api/src/shared/preview.ts#verifyPreview
 │   ├── CSRF and body size → apps/api/src/core/middleware/security.ts#security
 │   ├── Per-IP rate limits → apps/api/src/core/middleware/rate-limit.ts#rateLimit
 │   ├── Turnstile → apps/api/src/shared/turnstile.ts#verifyTurnstile
@@ -55,7 +57,9 @@ The gates that protect Orkide and every product derived from it: what lives in c
 | No preview URLs for the web Worker | `apps/web/wrangler.jsonc` (`preview_urls: false`) | Branch builds upload versions without a reachable URL; they would run with production bindings. Protect previews with Cloudflare Access if a product needs them. |
 | Security headers | `apps/web/src/worker.ts` (`secureHeaders`), `apps/api/src/core/middleware/security.ts` | HSTS (2 years, `includeSubDomains`, `preload`), `X-Frame-Options: DENY`, COOP/CORP, `nosniff`, Permissions-Policy; the API sends `default-src 'none'`. |
 | Hashed CSP | Astro `security.csp` (ADR-015) | No inline `style` attributes, no `define:vars` scripts; scripts only from the origin and `challenges.cloudflare.com`. |
-| Auth and roles | `packages/auth` (Better Auth), `requirePermission` on every admin route | GitHub OAuth and passkeys, sign-up closed to `ADMIN_EMAILS`, roles `owner` / `editor` / `viewer`. A product with password sign-in limits attempts in D1 (`rateLimit.customRules`). |
+| Auth and roles | `packages/auth` (Better Auth), `requirePermission` on every admin route | GitHub OAuth (optional) and passkeys, sign-up closed to `ADMIN_EMAILS`, roles `owner` / `editor` / `viewer`. A product with password sign-in limits attempts in D1 (`rateLimit.customRules`). |
+| First owner, once | `packages/auth/src/setup-owner.ts` (`POST /api/auth/setup/owner`) | Needs `SETUP_TOKEN` (compared in constant time), an `ADMIN_EMAILS` address, no owner yet and a token never spent; the spent token's hash is recorded atomically. Every refusal is the same 403. The token is a POST body field, never in a URL or a log. Set it only for the first sign-in, then delete it (ADR-043). |
+| Draft preview | `apps/api/src/shared/preview.ts`, `previewPage` in `apps/web/src/shared/lib/cache.ts` | Minted by editors and owners only; HMAC-SHA256 with a key derived from `BETTER_AUTH_SECRET`, scoped to one document, kind and locale, ten minutes. Page and API answer `private, no-store` and `noindex`; the page never calls `cachePage`. The token is in the page URL for its lifetime (ADR-044). |
 | CSRF and body size | `apps/api/src/core/middleware/security.ts` | Origin (or `Sec-Fetch-Site`) check against `BETTER_AUTH_URL` on form-type writes (urlencoded, multipart, plain text); JSON writes rely on the API sending no CORS headers, so adding CORS needs a CSRF review. 256 KB body cap. |
 | Per-IP rate limits | `apps/api/src/core/middleware/rate-limit.ts` | Workers Rate Limiting bindings, best effort (ADR-026); the zone rule below is the hard limit. |
 | Turnstile | `apps/api/src/shared/turnstile.ts` | Verified on the server, with a hostname check. Widgets list only the custom domain. |
@@ -75,7 +79,7 @@ Everything here fits the Free plan (5 custom rules, 1 rate-limiting rule on path
 | CAA | `issue` for `letsencrypt.org`, `pki.goog; cansignhttpexchanges=yes`, `ssl.com`, `sectigo.com` | Only Cloudflare's certificate authorities can issue. |
 | SPF and DMARC | `v=spf1 -all`; `_dmarc`: `v=DMARC1; p=reject; sp=reject; adkim=s; aspf=s` | The domain sends no mail of its own (the mail provider sends from its domain), so forged mail from it is rejected. Update both before sending from the domain. |
 | Custom rule: block exploit probes | Block, expression below | These apps never serve PHP, WordPress, dotfiles or CGI; probes stop at the edge. |
-| Rate-limiting rule | 5 requests per 10 s per IP, block 10 s | On `/api/contact`, the social and password sign-in paths and each product's own form endpoints. Leave out `/api/auth/get-session`, passkey endpoints and `/api/track`. |
+| Rate-limiting rule | 5 requests per 10 s per IP, block 10 s | On `/api/contact`, the social and password sign-in paths, `/api/auth/setup/owner` and each product's own form endpoints. Leave out `/api/auth/get-session`, passkey endpoints and `/api/track`. |
 | Free Managed Ruleset | on (default) |  |
 | Bot Fight Mode | off | No rule can skip it, and its injected script is blocked by the hashed CSP; it also challenges feed readers, agents and your own scripts. Forms already have Turnstile. |
 | AI crawlers | allowed | robots.txt allows search, AI input and training, and the site ships `llms.txt` and Markdown alternates. |

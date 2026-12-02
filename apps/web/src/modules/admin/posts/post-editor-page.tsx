@@ -70,6 +70,20 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
       canSave={canSave}
       issues={issues}
       saving={save.isPending}
+      preview={
+        post
+          ? {
+              mint: (previewLocale) =>
+                parseResponse(
+                  api.api.admin.posts[":id"].preview.$post({
+                    json: { locale: previewLocale },
+                    param: { id: post.id },
+                  })
+                ),
+              section: "/blog",
+            }
+          : undefined
+      }
       onSubmit={(draft) =>
         save.mutate({
           ...draft,

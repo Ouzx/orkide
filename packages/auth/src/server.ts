@@ -8,6 +8,13 @@ import { z } from "zod";
 
 import { createAuthOptions } from "./options.ts";
 import type { Role } from "./permissions.ts";
+import { setupOwner } from "./setup-owner.ts";
+
+/** An absent or empty binding, read as `null`. */
+const unset = z
+  .literal("")
+  .optional()
+  .transform(() => null);
 
 /** Bindings this package reads. Validated once at module load so misconfiguration fails fast. */
 const authEnvSchema = z.object({
@@ -21,8 +28,11 @@ const authEnvSchema = z.object({
     ),
   BETTER_AUTH_SECRET: z.string().min(32),
   BETTER_AUTH_URL: z.url(),
-  GITHUB_CLIENT_ID: z.string().min(1),
-  GITHUB_CLIENT_SECRET: z.string().min(1),
+  /** Optional: without both, GitHub sign-in is off and the first owner comes from `SETUP_TOKEN`. */
+  GITHUB_CLIENT_ID: unset.or(z.string()),
+  GITHUB_CLIENT_SECRET: unset.or(z.string()),
+  /** One-time secret for the first owner (ADR-043); delete it once that owner has a passkey. */
+  SETUP_TOKEN: unset.or(z.string().min(32)),
 });
 
 const authEnv = authEnvSchema.parse(env);
@@ -35,10 +45,19 @@ const OWNER: Role = "owner";
 export const auth = betterAuth({
   ...createAuthOptions({
     baseURL: authEnv.BETTER_AUTH_URL,
-    github: {
-      clientId: authEnv.GITHUB_CLIENT_ID,
-      clientSecret: authEnv.GITHUB_CLIENT_SECRET,
-    },
+    github:
+      authEnv.GITHUB_CLIENT_ID && authEnv.GITHUB_CLIENT_SECRET
+        ? {
+            clientId: authEnv.GITHUB_CLIENT_ID,
+            clientSecret: authEnv.GITHUB_CLIENT_SECRET,
+          }
+        : null,
+    plugins: [
+      setupOwner({
+        adminEmails: authEnv.ADMIN_EMAILS,
+        token: authEnv.SETUP_TOKEN,
+      }),
+    ],
     secret: authEnv.BETTER_AUTH_SECRET,
   }),
   database: drizzleAdapter(db, { provider: "sqlite", schema }),

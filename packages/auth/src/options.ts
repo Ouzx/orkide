@@ -1,6 +1,6 @@
 import { passkey } from "@better-auth/passkey";
 import { generateId } from "@orkide/db/columns";
-import type { BetterAuthOptions } from "better-auth";
+import type { BetterAuthOptions, BetterAuthPlugin } from "better-auth";
 import { admin } from "better-auth/plugins";
 
 import { ac, roles } from "./permissions.ts";
@@ -9,7 +9,13 @@ export interface AuthRuntimeOptions {
   /** Public origin of the site, e.g. `https://orkide.example.workers.dev`. */
   readonly baseURL: string;
   readonly secret: string;
-  readonly github: { readonly clientId: string; readonly clientSecret: string };
+  /** GitHub OAuth; sign-in with GitHub is off without it. */
+  readonly github: {
+    readonly clientId: string;
+    readonly clientSecret: string;
+  } | null;
+  /** Plugins only the runtime needs (they add no tables), after the shared ones. */
+  readonly plugins?: readonly BetterAuthPlugin[];
 }
 
 /** Lifetime of a session and the window after which its expiry is pushed forward. */
@@ -26,6 +32,7 @@ export const createAuthOptions = ({
   baseURL,
   secret,
   github,
+  plugins = [],
 }: AuthRuntimeOptions) => {
   const { hostname } = new URL(baseURL);
 
@@ -42,6 +49,7 @@ export const createAuthOptions = ({
     plugins: [
       admin({ ac, adminRoles: ["owner"], defaultRole: "viewer", roles }),
       passkey({ origin: baseURL, rpID: hostname, rpName: "Orkide" }),
+      ...plugins,
     ],
     // Throttling is enforced at the edge by the Rate Limiting binding in the API Worker.
     rateLimit: { enabled: false },
@@ -51,9 +59,14 @@ export const createAuthOptions = ({
       expiresIn: SESSION_TTL_SECONDS,
       updateAge: SESSION_REFRESH_SECONDS,
     },
-    socialProviders: {
-      github: { clientId: github.clientId, clientSecret: github.clientSecret },
-    },
+    socialProviders: github
+      ? {
+          github: {
+            clientId: github.clientId,
+            clientSecret: github.clientSecret,
+          },
+        }
+      : {},
     trustedOrigins: [baseURL],
   } satisfies BetterAuthOptions;
 };
