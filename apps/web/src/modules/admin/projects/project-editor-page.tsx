@@ -57,16 +57,6 @@ const ProjectEditor = ({
   const canSave = can({ project: [project ? "update" : "create"] });
   const navigate = useNavigate();
   const [issues, setIssues] = useState<FieldIssues>(new Map());
-  const [fields, setFields] = useState<ProjectFields>({
-    completedAt: project?.completedAt ?? null,
-    featured: project?.featured ?? false,
-    position: project?.position ?? 0,
-    repositoryUrl: project?.repositoryUrl ?? null,
-    startedAt: project?.startedAt ?? null,
-    websiteUrl: project?.websiteUrl ?? null,
-  });
-  const patch = (next: Partial<ProjectFields>) =>
-    setFields((current) => ({ ...current, ...next }));
 
   const save = useMutation({
     mutationFn: (json: ProjectPayload) =>
@@ -95,7 +85,18 @@ const ProjectEditor = ({
 
   return (
     <DocumentForm
-      initial={project ?? newDraft(locale)}
+      draftKey={`project:${project?.id ?? "new"}`}
+      initial={
+        project ?? {
+          ...newDraft(locale),
+          completedAt: null,
+          featured: false,
+          position: 0,
+          repositoryUrl: null,
+          startedAt: null,
+          websiteUrl: null,
+        }
+      }
       canPublish={can({ project: ["publish"] })}
       canSave={canSave}
       issues={issues}
@@ -115,14 +116,13 @@ const ProjectEditor = ({
           : undefined
       }
       onSubmit={(draft) =>
-        save.mutate({
+        save.mutateAsync({
           ...draft,
-          ...fields,
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
       }
-      sidebar={
+      renderSidebar={(fields: ProjectFields, patch) => (
         <>
           <Label className="flex items-center justify-between">
             {m.admin_field_featured({}, options)}
@@ -196,7 +196,7 @@ const ProjectEditor = ({
             </div>
           ))}
         </>
-      }
+      )}
     />
   );
 };

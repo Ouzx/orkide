@@ -17,7 +17,7 @@
   {
     "name": "Admin editor (Tiptap, admin only)",
     "path": "dist/client/_astro/document-form.*.js",
-    "limit": "125 kB"
+    "limit": "140 kB"
   },
   {
     "name": "Admin app shell",

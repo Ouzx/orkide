@@ -1,4 +1,10 @@
-import { CODE_LANGUAGES, contentExtensions } from "@orkide/content/extensions";
+import {
+  CALLOUT_KINDS,
+  CODE_LANGUAGES,
+  contentExtensions,
+  parseEmbedUrl,
+} from "@orkide/content/extensions";
+import type { CalloutKind } from "@orkide/content/extensions";
 import { m } from "@orkide/i18n/messages";
 import { Button } from "@orkide/ui/kit/button";
 import {
@@ -16,24 +22,34 @@ import { Placeholder } from "@tiptap/extensions";
 import { Tiptap, useEditor, useTiptap, useTiptapState } from "@tiptap/react";
 import type { Editor, JSONContent } from "@tiptap/react";
 import {
+  BetweenHorizontalEnd,
+  BetweenVerticalEnd,
   Bold,
   Code,
   Code2,
+  Columns3,
   Heading2,
   Heading3,
   Heading4,
   ImageIcon,
+  Info,
   Italic,
   Link2,
   List,
+  ListCollapse,
   ListOrdered,
   Quote,
   Redo2,
+  Rows3,
   Strikethrough,
+  Superscript,
+  Table,
+  Trash2,
   Undo2,
+  Video,
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
-import type { ComponentType, FormEvent } from "react";
+import type { ComponentType, FormEvent, ReactNode } from "react";
 
 import { useAdmin } from "../context.tsx";
 
@@ -58,6 +74,9 @@ interface ToolbarState {
   /** The current code block's language, `""` for plain text. */
   readonly codeLanguage: string;
   readonly link: boolean;
+  readonly table: boolean;
+  readonly callout: boolean;
+  readonly calloutKind: string;
   readonly canUndo: boolean;
   readonly canRedo: boolean;
 }
@@ -66,6 +85,8 @@ const selectState = ({ editor }: { editor: Editor }): ToolbarState => ({
   blockquote: editor.isActive("blockquote"),
   bold: editor.isActive("bold"),
   bulletList: editor.isActive("bulletList"),
+  callout: editor.isActive("callout"),
+  calloutKind: String(editor.getAttributes("callout").kind ?? "note"),
   canRedo: editor.can().redo(),
   canUndo: editor.can().undo(),
   code: editor.isActive("code"),
@@ -78,6 +99,7 @@ const selectState = ({ editor }: { editor: Editor }): ToolbarState => ({
   link: editor.isActive("link"),
   orderedList: editor.isActive("orderedList"),
   strike: editor.isActive("strike"),
+  table: editor.isActive("table"),
 });
 
 const ToolButton = ({
@@ -155,6 +177,74 @@ const LinkDialog = ({
   );
 };
 
+/** A small form in a dialog that inserts something at the cursor, staying open on an error. */
+const InsertDialog = ({
+  title,
+  open,
+  onOpenChange,
+  onInsert,
+  children,
+}: {
+  readonly title: string;
+  readonly open: boolean;
+  readonly onOpenChange: (open: boolean) => void;
+  /** Inserts, or returns why it cannot. */
+  readonly onInsert: (form: FormData) => string | null;
+  readonly children: ReactNode;
+}) => {
+  const { options } = useAdmin();
+  const [error, setError] = useState<string | null>(null);
+  const submit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const problem = onInsert(new FormData(event.currentTarget));
+    setError(problem);
+    if (!problem) {
+      onOpenChange(false);
+    }
+  };
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent closeLabel={m.admin_close({}, options)}>
+        <form onSubmit={submit} className="space-y-4">
+          <DialogHeader>
+            <DialogTitle>{title}</DialogTitle>
+          </DialogHeader>
+          {children}
+          {error ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+          <DialogFooter>
+            <Button type="submit">{m.admin_editor_insert({}, options)}</Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+};
+
+/** A labelled text field of an insert dialog. */
+const DialogField = ({
+  name,
+  label,
+  type = "text",
+}: {
+  readonly name: string;
+  readonly label: string;
+  readonly type?: "text" | "url";
+}) => {
+  const id = useId();
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={id} className="o-label">
+        {label}
+      </label>
+      <Input id={id} name={name} type={type} required />
+    </div>
+  );
+};
+
 const Toolbar = ({
   onRequestImage,
 }: {
@@ -164,7 +254,13 @@ const Toolbar = ({
   const { options } = useAdmin();
   const state = useTiptapState(selectState);
   const [linkOpen, setLinkOpen] = useState(false);
+  const [footnoteOpen, setFootnoteOpen] = useState(false);
+  const [embedOpen, setEmbedOpen] = useState(false);
   const run = () => editor.chain().focus();
+  const calloutLabels: Record<CalloutKind, string> = {
+    note: m.admin_editor_callout_note({}, options),
+    warning: m.admin_editor_callout_warning({}, options),
+  };
 
   const insertImage = async () => {
     const media = await onRequestImage?.();
@@ -287,12 +383,97 @@ const Toolbar = ({
         pressed={state.link}
         onPress={() => setLinkOpen(true)}
       />
+      <ToolButton
+        icon={Superscript}
+        label={m.admin_editor_footnote({}, options)}
+        onPress={() => setFootnoteOpen(true)}
+      />
       {onRequestImage ? (
         <ToolButton
           icon={ImageIcon}
           label={m.admin_editor_image({}, options)}
           onPress={insertImage}
         />
+      ) : null}
+      <ToolButton
+        icon={Video}
+        label={m.admin_editor_embed({}, options)}
+        onPress={() => setEmbedOpen(true)}
+      />
+      <span className="mx-1 h-5 w-px bg-border" aria-hidden="true" />
+      <ToolButton
+        icon={Info}
+        label={m.admin_editor_callout({}, options)}
+        pressed={state.callout}
+        onPress={() => run().toggleWrap("callout", { kind: "note" }).run()}
+      />
+      {state.callout ? (
+        <select
+          aria-label={m.admin_editor_callout_kind({}, options)}
+          value={state.calloutKind}
+          onChange={(event) =>
+            run()
+              .updateAttributes("callout", { kind: event.currentTarget.value })
+              .run()
+          }
+          className="o-input min-h-8 w-auto py-1 text-xs"
+        >
+          {CALLOUT_KINDS.map((kind) => (
+            <option key={kind} value={kind}>
+              {calloutLabels[kind]}
+            </option>
+          ))}
+        </select>
+      ) : null}
+      <ToolButton
+        icon={ListCollapse}
+        label={m.admin_editor_details({}, options)}
+        onPress={() =>
+          run()
+            .insertContent({
+              content: [{ type: "detailsSummary" }, { type: "paragraph" }],
+              type: "details",
+            })
+            .run()
+        }
+      />
+      <ToolButton
+        icon={Table}
+        label={m.admin_editor_table({}, options)}
+        pressed={state.table}
+        disabled={state.table}
+        onPress={() =>
+          run().insertTable({ cols: 3, rows: 3, withHeaderRow: true }).run()
+        }
+      />
+      {state.table ? (
+        <>
+          <ToolButton
+            icon={BetweenHorizontalEnd}
+            label={m.admin_editor_table_row({}, options)}
+            onPress={() => run().addRowAfter().run()}
+          />
+          <ToolButton
+            icon={BetweenVerticalEnd}
+            label={m.admin_editor_table_column({}, options)}
+            onPress={() => run().addColumnAfter().run()}
+          />
+          <ToolButton
+            icon={Rows3}
+            label={m.admin_editor_table_delete_row({}, options)}
+            onPress={() => run().deleteRow().run()}
+          />
+          <ToolButton
+            icon={Columns3}
+            label={m.admin_editor_table_delete_column({}, options)}
+            onPress={() => run().deleteColumn().run()}
+          />
+          <ToolButton
+            icon={Trash2}
+            label={m.admin_editor_table_delete({}, options)}
+            onPress={() => run().deleteTable().run()}
+          />
+        </>
       ) : null}
       <span className="ml-auto flex">
         <ToolButton
@@ -309,6 +490,47 @@ const Toolbar = ({
         />
       </span>
       <LinkDialog open={linkOpen} onOpenChange={setLinkOpen} />
+      <InsertDialog
+        title={m.admin_editor_footnote({}, options)}
+        open={footnoteOpen}
+        onOpenChange={setFootnoteOpen}
+        onInsert={(form) => {
+          const text = String(form.get("text") ?? "").trim();
+          run().insertContent({ attrs: { text }, type: "footnote" }).run();
+          return null;
+        }}
+      >
+        <DialogField
+          name="text"
+          label={m.admin_editor_footnote_prompt({}, options)}
+        />
+      </InsertDialog>
+      <InsertDialog
+        title={m.admin_editor_embed({}, options)}
+        open={embedOpen}
+        onOpenChange={setEmbedOpen}
+        onInsert={(form) => {
+          const source = parseEmbedUrl(String(form.get("url") ?? ""));
+          if (!source) {
+            return m.admin_editor_embed_invalid({}, options);
+          }
+          const title = String(form.get("title") ?? "").trim();
+          run()
+            .insertContent({ attrs: { ...source, title }, type: "embed" })
+            .run();
+          return null;
+        }}
+      >
+        <DialogField
+          name="url"
+          type="url"
+          label={m.admin_editor_embed_url({}, options)}
+        />
+        <DialogField
+          name="title"
+          label={m.admin_editor_embed_title({}, options)}
+        />
+      </InsertDialog>
     </div>
   );
 };

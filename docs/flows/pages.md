@@ -14,7 +14,7 @@ Pages: every page is a sheet of a drawing set, rendered from API data through on
 ├── 2. Home (G-001) → the cover, Section A–A, the schedule, the latest posts, selected plates, the assembly steps and a request for information ← see [[docs/flows/site-content]] → `apps/web/src/pages/index.astro`
 │   └── Data → three posts, the projects and the site's words, fetched together
 ├── 3. Blog (G-002) → the drawing index, newest first, a page at a time by cursor ← see [[docs/flows/reading-content]] → apps/web/src/pages/blog/index.astro
-│   ├── A post → a detail sheet with its cover, a contents column, the project it is about as a small plate above the contents, attachments and the Markdown alternate; with `?preview=`, the saved draft, uncached ← see [[docs/flows/publishing]] → `apps/web/src/pages/blog/[slug].astro`
+│   ├── A post → a detail sheet with its cover, a contents column, the project it is about as a small plate and its series as a list of parts above the contents, attachments and the Markdown alternate; with `?preview=`, the saved draft, uncached ← see [[docs/flows/publishing]] → `apps/web/src/pages/blog/[slug].astro`
 │   ├── The article → shared by posts and projects → apps/web/src/shared/components/DocumentArticle.astro
 │   ├── Filters → by category or tag ← see [[docs/flows/taxonomy]] → `apps/web/src/pages/blog/category/[slug].astro`
 │   ├── The tag filter → `apps/web/src/pages/blog/tag/[slug].astro`

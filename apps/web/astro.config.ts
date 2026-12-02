@@ -117,7 +117,8 @@ export default defineConfig({
         "font-src 'self'",
         "form-action 'self'",
         "frame-ancestors 'none'",
-        "frame-src https://challenges.cloudflare.com",
+        // Turnstile, and the video players a document may embed (`EMBED_PROVIDERS`).
+        "frame-src https://challenges.cloudflare.com https://www.youtube-nocookie.com https://player.vimeo.com",
         "img-src 'self' data: blob:",
         "media-src 'self' blob:",
         "object-src 'none'",

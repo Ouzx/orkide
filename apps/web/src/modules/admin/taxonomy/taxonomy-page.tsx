@@ -1,6 +1,7 @@
 import type { InferRequestType } from "@orkide/api-client";
 import { slugify } from "@orkide/content/slug";
 import { locales } from "@orkide/i18n";
+import type { Locale } from "@orkide/i18n";
 import { m } from "@orkide/i18n/messages";
 import { Badge } from "@orkide/ui/kit/badge";
 import { Button } from "@orkide/ui/kit/button";
@@ -36,16 +37,30 @@ type Taxonomy = Awaited<
 >;
 type Category = Taxonomy["categories"][number];
 type Tag = Taxonomy["tags"][number];
+type Series = Taxonomy["series"][number];
 type CategoryPayload = InferRequestType<
   typeof api.api.admin.taxonomy.categories.$post
 >["json"];
 type TagPayload = InferRequestType<
   typeof api.api.admin.taxonomy.tags.$post
 >["json"];
+type SeriesPayload = InferRequestType<
+  typeof api.api.admin.taxonomy.series.$post
+>["json"];
 
 type Editing =
   | { readonly kind: "category"; readonly term?: Category }
-  | { readonly kind: "tag"; readonly term?: Tag };
+  | { readonly kind: "tag"; readonly term?: Tag }
+  | { readonly kind: "series"; readonly term?: Series };
+
+/** A term's translation: a series has a title, the others a name. */
+type Named = { readonly locale: Locale; readonly slug: string } & (
+  | { readonly name: string }
+  | { readonly title: string }
+);
+
+const nameOf = (translation: Named) =>
+  "name" in translation ? translation.name : translation.title;
 
 const useInvalidate = () => {
   const queryClient = useQueryClient();
@@ -151,6 +166,22 @@ const TermDialog = ({
           : [];
       });
       setSubmitted(translations.map((translation) => translation.locale));
+      if (kind === "series") {
+        const json: SeriesPayload = {
+          translations: translations.map(({ name, ...rest }) => ({
+            ...rest,
+            title: name,
+          })),
+        };
+        return term
+          ? parseResponse(
+              api.api.admin.taxonomy.series[":id"].$put({
+                json,
+                param: { id: term.id },
+              })
+            )
+          : parseResponse(api.api.admin.taxonomy.series.$post({ json }));
+      }
       if (kind === "tag") {
         const json: TagPayload = { translations };
         return term
@@ -189,10 +220,11 @@ const TermDialog = ({
     save.mutate(new FormData(event.currentTarget));
   };
 
-  const title =
-    kind === "tag"
-      ? m.admin_tag_new({}, options)
-      : m.admin_category_new({}, options);
+  const title = {
+    category: m.admin_category_new({}, options),
+    series: m.admin_series_new({}, options),
+    tag: m.admin_tag_new({}, options),
+  }[kind];
 
   return (
     <Dialog open onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -207,19 +239,22 @@ const TermDialog = ({
             </DialogTitle>
           </DialogHeader>
           {locales.map((each) => {
-            const translation = term?.translations.find(
-              (t) => t.locale === each
-            );
+            const translations: readonly Named[] = term?.translations ?? [];
+            const translation = translations.find((t) => t.locale === each);
             return (
               <TermLocaleFields
                 key={each}
                 locale={each}
                 index={submitted.indexOf(each)}
-                name={translation?.name ?? ""}
+                name={translation ? nameOf(translation) : ""}
                 initialSlug={translation?.slug ?? ""}
                 issues={issues}
                 nameMax={
-                  kind === "tag" ? TEXT_MAX.tagName : TEXT_MAX.categoryName
+                  {
+                    category: TEXT_MAX.categoryName,
+                    series: TEXT_MAX.title,
+                    tag: TEXT_MAX.tagName,
+                  }[kind]
                 }
               />
             );
@@ -278,7 +313,7 @@ const TermDialog = ({
   );
 };
 
-const TermList = <T extends Category | Tag>({
+const TermList = <T extends Category | Tag | Series>({
   terms,
   onEdit,
   onDelete,
@@ -298,7 +333,9 @@ const TermList = <T extends Category | Tag>({
   return (
     <ul className="divide-y">
       {terms.map((term) => {
-        const name = translationFor(term.translations, locale)?.name ?? term.id;
+        const translations: readonly Named[] = term.translations;
+        const shown = translationFor(translations, locale);
+        const name = shown ? nameOf(shown) : term.id;
         return (
           <li key={term.id} className="flex items-center gap-3 py-2.5">
             <span className="flex-1 truncate font-medium">{name}</span>
@@ -341,6 +378,16 @@ export const TaxonomyPage = () => {
     mutationFn: (id: string) =>
       parseResponse(
         api.api.admin.taxonomy.categories[":id"].$delete({ param: { id } })
+      ),
+    onSuccess: async () => {
+      toast.success(m.admin_deleted({}, options));
+      await invalidate();
+    },
+  });
+  const removeSeries = useMutation({
+    mutationFn: (id: string) =>
+      parseResponse(
+        api.api.admin.taxonomy.series[":id"].$delete({ param: { id } })
       ),
     onSuccess: async () => {
       toast.success(m.admin_deleted({}, options));
@@ -401,6 +448,24 @@ export const TaxonomyPage = () => {
             >
               <Plus aria-hidden="true" />
               {m.admin_tag_new({}, options)}
+            </Button>
+          ) : null}
+        </Panel>
+        <Panel title={m.admin_series({}, options)}>
+          <TermList
+            terms={data.series}
+            canUpdate={permissions.update}
+            canDelete={permissions.delete}
+            onEdit={(term) => setEditing({ kind: "series", term })}
+            onDelete={(term) => removeSeries.mutate(term.id)}
+          />
+          {permissions.create ? (
+            <Button
+              variant="outline"
+              onClick={() => setEditing({ kind: "series" })}
+            >
+              <Plus aria-hidden="true" />
+              {m.admin_series_new({}, options)}
             </Button>
           ) : null}
         </Panel>

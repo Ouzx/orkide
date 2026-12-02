@@ -5,7 +5,7 @@ Legend: ① must read
 ① Database: D1 through Drizzle, tables declared once with shared column helpers, relations declared once, migrations generated and applied by Wrangler
 ├── 1. Tables → camelCase keys map to snake_case columns, ids are UUIDv7 text, times are milliseconds, translated rows carry a locale and a slug ← see [[docs/flows/types-contract]] → packages/db/src/columns.ts
 │   ├── Content → posts, projects and their translations, tags and attachments, the site's blocks → packages/db/src/schema/content.ts
-│   ├── Taxonomy → categories (a tree) and tags, each with translations → packages/db/src/schema/taxonomy.ts
+│   ├── Taxonomy → categories (a tree), tags and series, each with translations → packages/db/src/schema/taxonomy.ts
 │   ├── Media → a content-addressed file and its per-language alt text → packages/db/src/schema/media.ts
 │   ├── Engagement → contact messages and the daily page-view roll-up → packages/db/src/schema/engagement.ts
 │   ├── Auth → Better Auth's tables, generated ← see [[docs/flows/auth]] → packages/db/src/schema/auth.ts
@@ -23,7 +23,9 @@ Legend: ① must read
 │   ├── Site blocks → packages/db/migrations/20261018113223_site_block/migration.sql
 │   ├── And its snapshot → packages/db/migrations/20261018113223_site_block/snapshot.json
 │   ├── A post's project → `post.project_id`, nullable, set to null when the project is deleted (ADR-039) → packages/db/migrations/20261201231743_post_project/migration.sql
-│   └── And its snapshot → packages/db/migrations/20261201231743_post_project/snapshot.json
+│   ├── And its snapshot → packages/db/migrations/20261201231743_post_project/snapshot.json
+│   ├── Series → `series` and `series_translation`, `post.series_id` (set to null when the series is deleted) and `post.series_position` (ADR-041) → packages/db/migrations/20261202020326_series/migration.sql
+│   └── And its snapshot → packages/db/migrations/20261202020326_series/snapshot.json
 ├── 6. Applied → locally with `db:migrate:local`, remotely with `db:migrate:remote`; the API's Workers Builds command (set in the dashboard, not in the repo) runs it before every deploy, a manual `deploy` does not ← see [[docs/flows/ci-deploy]] → apps/api/package.json
 └── 7. Tested → every API test file gets its own storage, migrated once and emptied before each test ← see [[docs/flows/testing]] → apps/api/vitest.config.ts
 ```

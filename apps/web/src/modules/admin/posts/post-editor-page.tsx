@@ -1,6 +1,7 @@
 import type { InferRequestType } from "@orkide/api-client";
 import { m } from "@orkide/i18n/messages";
 import { buttonVariants } from "@orkide/ui/kit/button";
+import { Input } from "@orkide/ui/kit/input";
 import { Label } from "@orkide/ui/kit/label";
 import type { PostRecord } from "@orkide/validators/content";
 import {
@@ -33,8 +34,6 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
   const navigate = useNavigate();
   const { data: taxonomy } = useSuspenseQuery(queries.taxonomy());
   const { data: projects } = useSuspenseQuery(queries.projects());
-  const [categoryId, setCategoryId] = useState(post?.categoryId ?? null);
-  const [projectId, setProjectId] = useState(post?.projectId ?? null);
   const [issues, setIssues] = useState<FieldIssues>(new Map());
 
   const save = useMutation({
@@ -65,7 +64,16 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
 
   return (
     <DocumentForm
-      initial={post ?? newDraft(locale)}
+      draftKey={`post:${post?.id ?? "new"}`}
+      initial={
+        post ?? {
+          ...newDraft(locale),
+          categoryId: null,
+          projectId: null,
+          seriesId: null,
+          seriesPosition: null,
+        }
+      }
       canPublish={can({ post: ["publish"] })}
       canSave={canSave}
       issues={issues}
@@ -85,15 +93,14 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
           : undefined
       }
       onSubmit={(draft) =>
-        save.mutate({
+        save.mutateAsync({
           ...draft,
-          categoryId,
-          projectId,
+          seriesPosition: draft.seriesId ? (draft.seriesPosition ?? 1) : null,
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
       }
-      sidebar={
+      renderSidebar={(draft, patch) => (
         <>
           <div className="space-y-1.5">
             <Label htmlFor="post-category">
@@ -101,9 +108,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
             </Label>
             <select
               id="post-category"
-              value={categoryId ?? ""}
+              value={draft.categoryId ?? ""}
               onChange={(event) =>
-                setCategoryId(event.currentTarget.value || null)
+                patch({ categoryId: event.currentTarget.value || null })
               }
               className="o-input"
             >
@@ -121,9 +128,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
             </Label>
             <select
               id="post-project"
-              value={projectId ?? ""}
+              value={draft.projectId ?? ""}
               onChange={(event) =>
-                setProjectId(event.currentTarget.value || null)
+                patch({ projectId: event.currentTarget.value || null })
               }
               className="o-input"
             >
@@ -135,8 +142,47 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
               ))}
             </select>
           </div>
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="post-series">
+                {m.admin_field_series({}, options)}
+              </Label>
+              <select
+                id="post-series"
+                value={draft.seriesId ?? ""}
+                onChange={(event) =>
+                  patch({ seriesId: event.currentTarget.value || null })
+                }
+                className="o-input"
+              >
+                <option value="">{m.admin_none({}, options)}</option>
+                {taxonomy.series.map((series) => (
+                  <option key={series.id} value={series.id}>
+                    {translationFor(series.translations, locale)?.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="post-series-position">
+                {m.admin_field_series_position({}, options)}
+              </Label>
+              <Input
+                id="post-series-position"
+                type="number"
+                min={1}
+                max={999}
+                required
+                disabled={!draft.seriesId}
+                value={draft.seriesPosition ?? 1}
+                onChange={(event) =>
+                  patch({ seriesPosition: Number(event.currentTarget.value) })
+                }
+              />
+            </div>
+          </div>
         </>
-      }
+      )}
     />
   );
 };

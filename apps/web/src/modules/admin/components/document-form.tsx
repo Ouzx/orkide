@@ -26,6 +26,7 @@ import { useAdmin } from "../context.tsx";
 import { RichTextEditor } from "../editor/rich-text-editor.tsx";
 import { useMediaPicker } from "../media/media-picker.tsx";
 import { isCover, isImage, toMedia } from "../media/media-utils.ts";
+import { useKeptDraft } from "./kept-draft.tsx";
 import { Panel } from "./page.tsx";
 import { useStatusLabel } from "./status-badge.tsx";
 
@@ -301,39 +302,158 @@ const PreviewButton = ({
   ) : null;
 };
 
+/** The document's translations, one tab per language, each added or removed on its own. */
+const TranslationTabs = ({
+  translations,
+  onChange,
+  issues,
+  canSave,
+  revision,
+  pick,
+  tab,
+  onTabChange,
+}: {
+  readonly translations: readonly Translation[];
+  readonly onChange: (translations: readonly Translation[]) => void;
+  readonly issues: FieldIssues;
+  readonly canSave: boolean;
+  /** Bumped when a kept draft is restored: the editors take their content once. */
+  readonly revision: number;
+  readonly pick: ReturnType<typeof useMediaPicker>[1];
+  readonly tab: Locale;
+  readonly onTabChange: (tab: Locale) => void;
+}) => {
+  const { options } = useAdmin();
+  const setTranslation = (next: Translation) =>
+    onChange(
+      translations.map((each) => (each.locale === next.locale ? next : each))
+    );
+  const pickImage = async () => {
+    const record = await pick(isImage);
+    return record ? toMedia(record, tab) : undefined;
+  };
+  return (
+    <Tabs value={tab} onValueChange={(value) => onTabChange(value as Locale)}>
+      <TabsList>
+        {locales.map((each) => (
+          <TabsTrigger key={each} value={each}>
+            {languageName(each)}
+          </TabsTrigger>
+        ))}
+      </TabsList>
+      {locales.map((each) => {
+        const index = translations.findIndex((t) => t.locale === each);
+        const translation = translations[index];
+        return (
+          <TabsContent key={each} value={each}>
+            {/* A disabled fieldset disables every native control inside it; the tabs stay outside. */}
+            <fieldset disabled={!canSave} className="min-w-0 pt-5">
+              {translation ? (
+                <>
+                  <TranslationFields
+                    key={revision}
+                    translation={translation}
+                    index={index}
+                    issues={issues}
+                    onChange={setTranslation}
+                    pickImage={pickImage}
+                    editable={canSave}
+                  />
+                  {canSave && translations.length > 1 ? (
+                    <Button
+                      type="button"
+                      variant="destructive"
+                      className="mt-4"
+                      onClick={() =>
+                        onChange(translations.filter((t) => t.locale !== each))
+                      }
+                    >
+                      <X aria-hidden="true" />
+                      {m.admin_translation_remove(
+                        { language: languageName(each) },
+                        options
+                      )}
+                    </Button>
+                  ) : null}
+                </>
+              ) : (
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="lg"
+                  className="w-full"
+                  onClick={() =>
+                    onChange([...translations, emptyTranslation(each)])
+                  }
+                >
+                  <Plus aria-hidden="true" />
+                  {m.admin_translation_add(
+                    { language: languageName(each) },
+                    options
+                  )}
+                </Button>
+              )}
+            </fieldset>
+          </TabsContent>
+        );
+      })}
+    </Tabs>
+  );
+};
+
 /**
- * Editor for a post or project. Owns translations, status, schedule, tags and cover; the page
- * adds kind-specific sidebar fields (`sidebar`) and turns the draft into an API payload.
+ * Editor for a post or project. Owns the whole draft: translations, status, schedule, tags and
+ * cover, plus the kind-specific fields the page renders in the sidebar (`renderSidebar`) and turns into
+ * an API payload. Unsaved work is guarded and kept in this browser under `draftKey`.
  */
-export const DocumentForm = ({
+export const DocumentForm = <D extends DocumentDraft>({
+  draftKey,
   initial,
   canPublish,
   canSave,
   issues,
   saving,
-  sidebar,
+  renderSidebar,
   preview,
   onSubmit,
 }: {
-  readonly initial: DocumentDraft;
+  /** Where unsaved work is kept, unique per document (`post:<id>`, `post:new`). */
+  readonly draftKey: string;
+  readonly initial: D;
   readonly canPublish: boolean;
   /** Whether the user may write this document; when false the form is a read-only view. */
   readonly canSave: boolean;
   readonly issues: FieldIssues;
   readonly saving: boolean;
-  readonly sidebar?: ReactNode;
+  readonly renderSidebar?: (
+    draft: D,
+    patch: (next: Partial<D>) => void
+  ) => ReactNode;
   /** Offered for the saved translations of a saved document; it shows the last save. */
   readonly preview?: DocumentPreview;
-  readonly onSubmit: (draft: DocumentDraft) => void;
+  /** Saves the draft; resolves once it is stored. */
+  readonly onSubmit: (draft: D) => Promise<unknown>;
 }) => {
   const { locale, options } = useAdmin();
   const statusLabel = useStatusLabel();
-  const [draft, setDraft] = useState<DocumentDraft>(initial);
+  const [draft, setDraft] = useState<D>(initial);
+  const [saved, setSaved] = useState<D>(initial);
   const [tab, setTab] = useState<Locale>(
     initial.translations.some((each) => each.locale === locale)
       ? locale
       : (initial.translations[0]?.locale ?? locale)
   );
+  // A restored draft remounts the editors, which take their content once.
+  const [revision, setRevision] = useState(0);
+  const kept = useKeptDraft({
+    key: draftKey,
+    onRestore: (value) => {
+      setDraft(value);
+      setRevision((current) => current + 1);
+    },
+    saved,
+    value: draft,
+  });
   const [pickerDialog, pick] = useMediaPicker();
   const { data: library } = useQuery(queries.media());
   const { data: taxonomy } = useSuspenseQuery(queries.taxonomy());
@@ -347,13 +467,11 @@ export const DocumentForm = ({
 
   const patch = (next: Partial<DocumentDraft>) =>
     setDraft((current) => ({ ...current, ...next }));
+  const patchFields = (next: Partial<D>) =>
+    setDraft((current) => ({ ...current, ...next }));
 
-  const setTranslation = (next: Translation) =>
-    patch({
-      translations: draft.translations.map((each) =>
-        each.locale === next.locale ? next : each
-      ),
-    });
+  const setTranslations = (translations: readonly Translation[]) =>
+    patch({ translations });
 
   const statuses: readonly Status[] = canPublish
     ? ["draft", "published", "scheduled", "archived"]
@@ -364,240 +482,180 @@ export const DocumentForm = ({
     ? statuses
     : [draft.status, ...statuses];
 
-  const pickImage = async () => {
-    const record = await pick(isImage);
-    return record ? toMedia(record, tab) : undefined;
-  };
-
-  const submit = (event: FormEvent<HTMLFormElement>) => {
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!canSave) {
       return;
     }
-    onSubmit(draft);
+    const submitted = draft;
+    if (await kept.whileSaving(() => onSubmit(submitted))) {
+      setSaved(submitted);
+    }
   };
 
   return (
-    <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_320px]">
-      <Tabs value={tab} onValueChange={(value) => setTab(value as Locale)}>
-        <TabsList>
-          {locales.map((each) => (
-            <TabsTrigger key={each} value={each}>
-              {languageName(each)}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-        {locales.map((each) => {
-          const index = draft.translations.findIndex((t) => t.locale === each);
-          const translation = draft.translations[index];
-          return (
-            <TabsContent key={each} value={each}>
-              {/* A disabled fieldset disables every native control inside it; the tabs stay outside. */}
-              <fieldset disabled={!canSave} className="min-w-0 pt-5">
-                {translation ? (
-                  <>
-                    <TranslationFields
-                      translation={translation}
-                      index={index}
-                      issues={issues}
-                      onChange={setTranslation}
-                      pickImage={pickImage}
-                      editable={canSave}
-                    />
-                    {canSave && draft.translations.length > 1 ? (
-                      <Button
-                        type="button"
-                        variant="destructive"
-                        className="mt-4"
-                        onClick={() =>
-                          patch({
-                            translations: draft.translations.filter(
-                              (t) => t.locale !== each
-                            ),
-                          })
-                        }
-                      >
-                        <X aria-hidden="true" />
-                        {m.admin_translation_remove(
-                          { language: languageName(each) },
-                          options
-                        )}
-                      </Button>
-                    ) : null}
-                  </>
-                ) : (
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="lg"
-                    className="w-full"
-                    onClick={() =>
+    <>
+      {kept.ui}
+      <form onSubmit={submit} className="grid gap-8 lg:grid-cols-[1fr_320px]">
+        <TranslationTabs
+          translations={draft.translations}
+          onChange={setTranslations}
+          issues={issues}
+          canSave={canSave}
+          revision={revision}
+          pick={pick}
+          tab={tab}
+          onTabChange={setTab}
+        />
+
+        <aside className="lg:sticky lg:top-6 lg:self-start">
+          <fieldset disabled={!canSave} className="min-w-0 space-y-6">
+            <Panel title={m.admin_section_publishing({}, options)}>
+              {canSave ? null : (
+                <Badge variant="outline" className="w-fit">
+                  {m.admin_read_only({}, options)}
+                </Badge>
+              )}
+              <div className="space-y-1.5">
+                <Label htmlFor="document-status">
+                  {m.admin_status({}, options)}
+                </Label>
+                <select
+                  id="document-status"
+                  value={draft.status}
+                  onChange={(event) =>
+                    patch({ status: event.currentTarget.value as Status })
+                  }
+                  className="o-input"
+                >
+                  {statusOptions.map((status) => (
+                    <option key={status} value={status}>
+                      {statusLabel(status)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {draft.status === "scheduled" ? (
+                <div className="space-y-1.5">
+                  <Label htmlFor="document-scheduled-at">
+                    {m.admin_field_scheduled_at({}, options)}
+                  </Label>
+                  <Input
+                    id="document-scheduled-at"
+                    type="datetime-local"
+                    required
+                    value={toLocalInput(draft.scheduledAt)}
+                    onChange={(event) =>
                       patch({
-                        translations: [
-                          ...draft.translations,
-                          emptyTranslation(each),
-                        ],
+                        scheduledAt: fromLocalInput(event.currentTarget.value),
                       })
                     }
-                  >
-                    <Plus aria-hidden="true" />
-                    {m.admin_translation_add(
-                      { language: languageName(each) },
-                      options
+                  />
+                  <FieldError message={issues.get("scheduledAt")} />
+                </div>
+              ) : null}
+              {canSave ? (
+                <>
+                  <Button type="submit" className="w-full" disabled={saving}>
+                    {saving
+                      ? m.admin_saving({}, options)
+                      : m.admin_save({}, options)}
+                  </Button>
+                  <PreviewButton
+                    preview={preview}
+                    saved={saved.translations.find(
+                      (each) => each.locale === tab
                     )}
-                  </Button>
-                )}
-              </fieldset>
-            </TabsContent>
-          );
-        })}
-      </Tabs>
-
-      <aside className="lg:sticky lg:top-6 lg:self-start">
-        <fieldset disabled={!canSave} className="min-w-0 space-y-6">
-          <Panel title={m.admin_section_publishing({}, options)}>
-            {canSave ? null : (
-              <Badge variant="outline" className="w-fit">
-                {m.admin_read_only({}, options)}
-              </Badge>
-            )}
-            <div className="space-y-1.5">
-              <Label htmlFor="document-status">
-                {m.admin_status({}, options)}
-              </Label>
-              <select
-                id="document-status"
-                value={draft.status}
-                onChange={(event) =>
-                  patch({ status: event.currentTarget.value as Status })
-                }
-                className="o-input"
-              >
-                {statusOptions.map((status) => (
-                  <option key={status} value={status}>
-                    {statusLabel(status)}
-                  </option>
-                ))}
-              </select>
-            </div>
-            {draft.status === "scheduled" ? (
-              <div className="space-y-1.5">
-                <Label htmlFor="document-scheduled-at">
-                  {m.admin_field_scheduled_at({}, options)}
-                </Label>
-                <Input
-                  id="document-scheduled-at"
-                  type="datetime-local"
-                  required
-                  value={toLocalInput(draft.scheduledAt)}
-                  onChange={(event) =>
-                    patch({
-                      scheduledAt: fromLocalInput(event.currentTarget.value),
-                    })
-                  }
-                />
-                <FieldError message={issues.get("scheduledAt")} />
-              </div>
-            ) : null}
-            {canSave ? (
-              <Button type="submit" className="w-full" disabled={saving}>
-                {saving
-                  ? m.admin_saving({}, options)
-                  : m.admin_save({}, options)}
-              </Button>
-            ) : null}
-            {canSave ? (
-              <PreviewButton
-                preview={preview}
-                saved={initial.translations.find((each) => each.locale === tab)}
-              />
-            ) : null}
-          </Panel>
-
-          <Panel title={m.admin_field_cover({}, options)}>
-            {draft.coverMediaId ? (
-              <div className="space-y-2">
-                {coverRecord && isImage(coverRecord) ? (
-                  <img
-                    src={`${coverRecord.url}?w=640`}
-                    alt=""
-                    className="aspect-video w-full rounded-xl border object-cover"
                   />
-                ) : null}
-                {coverRecord && !isImage(coverRecord) ? (
-                  <video
-                    src={coverRecord.url}
-                    muted
-                    preload="metadata"
-                    className="aspect-video w-full rounded-xl border bg-muted object-contain"
-                  />
-                ) : null}
-                {canSave ? (
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => patch({ coverMediaId: null })}
-                  >
-                    <X aria-hidden="true" />
-                    {m.admin_remove({}, options)}
-                  </Button>
-                ) : null}
-              </div>
-            ) : null}
-            {canSave ? (
-              <Button
-                type="button"
-                variant="outline"
-                className="w-full"
-                onClick={async () => {
-                  const record = await pick(isCover);
-                  if (record) {
-                    patch({ coverMediaId: record.id });
-                  }
-                }}
-              >
-                <ImagePlus aria-hidden="true" />
-                {m.admin_choose_media({}, options)}
-              </Button>
-            ) : null}
-          </Panel>
+                </>
+              ) : null}
+            </Panel>
 
-          <Panel title={m.admin_section_organization({}, options)}>
-            {sidebar}
-            {tags.length > 0 ? (
-              <fieldset className="space-y-2">
-                <legend className="o-label mb-1">
-                  {m.admin_field_tags({}, options)}
-                </legend>
-                {tags.map((tag) => {
-                  const checked = selectedTags.has(tag.id);
-                  return (
-                    <label
-                      key={tag.id}
-                      className="flex items-center gap-2 text-sm"
+            <Panel title={m.admin_field_cover({}, options)}>
+              {draft.coverMediaId ? (
+                <div className="space-y-2">
+                  {coverRecord && isImage(coverRecord) ? (
+                    <img
+                      src={`${coverRecord.url}?w=640`}
+                      alt=""
+                      className="aspect-video w-full rounded-xl border object-cover"
+                    />
+                  ) : null}
+                  {coverRecord && !isImage(coverRecord) ? (
+                    <video
+                      src={coverRecord.url}
+                      muted
+                      preload="metadata"
+                      className="aspect-video w-full rounded-xl border bg-muted object-contain"
+                    />
+                  ) : null}
+                  {canSave ? (
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => patch({ coverMediaId: null })}
                     >
-                      <Checkbox
-                        checked={checked}
-                        disabled={!canSave}
-                        onCheckedChange={(next) =>
-                          patch({
-                            tagIds: next
-                              ? [...draft.tagIds, tag.id]
-                              : draft.tagIds.filter((id) => id !== tag.id),
-                          })
-                        }
-                      />
-                      {tag.name}
-                    </label>
-                  );
-                })}
-              </fieldset>
-            ) : null}
-          </Panel>
-        </fieldset>
-      </aside>
-      {pickerDialog}
-    </form>
+                      <X aria-hidden="true" />
+                      {m.admin_remove({}, options)}
+                    </Button>
+                  ) : null}
+                </div>
+              ) : null}
+              {canSave ? (
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="w-full"
+                  onClick={async () => {
+                    const record = await pick(isCover);
+                    if (record) {
+                      patch({ coverMediaId: record.id });
+                    }
+                  }}
+                >
+                  <ImagePlus aria-hidden="true" />
+                  {m.admin_choose_media({}, options)}
+                </Button>
+              ) : null}
+            </Panel>
+
+            <Panel title={m.admin_section_organization({}, options)}>
+              {renderSidebar?.(draft, patchFields)}
+              {tags.length > 0 ? (
+                <fieldset className="space-y-2">
+                  <legend className="o-label mb-1">
+                    {m.admin_field_tags({}, options)}
+                  </legend>
+                  {tags.map((tag) => {
+                    const checked = selectedTags.has(tag.id);
+                    return (
+                      <label
+                        key={tag.id}
+                        className="flex items-center gap-2 text-sm"
+                      >
+                        <Checkbox
+                          checked={checked}
+                          disabled={!canSave}
+                          onCheckedChange={(next) =>
+                            patch({
+                              tagIds: next
+                                ? [...draft.tagIds, tag.id]
+                                : draft.tagIds.filter((id) => id !== tag.id),
+                            })
+                          }
+                        />
+                        {tag.name}
+                      </label>
+                    );
+                  })}
+                </fieldset>
+              ) : null}
+            </Panel>
+          </fieldset>
+        </aside>
+        {pickerDialog}
+      </form>
+    </>
   );
 };

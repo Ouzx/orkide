@@ -43,6 +43,7 @@ export const relations = defineRelations(schema, (r) => ({
     category: r.one.category({ from: r.post.categoryId, to: r.category.id }),
     cover: r.one.media({ from: r.post.coverMediaId, to: r.media.id }),
     project: r.one.project({ from: r.post.projectId, to: r.project.id }),
+    series: r.one.series({ from: r.post.seriesId, to: r.series.id }),
     tags: r.many.tag({
       from: r.post.id.through(r.postTag.postId),
       to: r.tag.id.through(r.postTag.tagId),
@@ -62,6 +63,13 @@ export const relations = defineRelations(schema, (r) => ({
     translations: r.many.projectTranslation({
       from: r.project.id,
       to: r.projectTranslation.projectId,
+    }),
+  },
+  series: {
+    posts: r.many.post({ from: r.series.id, to: r.post.seriesId }),
+    translations: r.many.seriesTranslation({
+      from: r.series.id,
+      to: r.seriesTranslation.seriesId,
     }),
   },
   session: {
