@@ -573,6 +573,8 @@ export const RichTextEditor = ({
         placeholder: m.admin_editor_placeholder({}, options),
       }),
     ],
+    // The hashed CSP (ADR-015) refuses Tiptap's injected <style>, so its rules never applied.
+    injectCSS: false,
     onUpdate: ({ editor: current }) => {
       const json = current.getJSON();
       if (isDocument(json)) {

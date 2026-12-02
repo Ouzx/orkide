@@ -19,7 +19,8 @@ Rich text: a Tiptap document is the one source of truth, and everything readers 
 │       └── The CSP → `frame-src` names the two players → apps/web/astro.config.ts
 ├── 3. Edited → the admin's editor, a toolbar over the same extensions, with images chosen from the media library ← see [[docs/flows/admin]] → apps/web/src/modules/admin/editor/rich-text-editor.tsx
 │   ├── A code block's language → picked from a short list, stored on the block → packages/content/src/extensions.ts#CODE_LANGUAGES
-│   └── Blocks → a table with its row and column tools, a callout and its kind, a collapsible section, a footnote and a video, the last two from a small dialog
+│   ├── Blocks → a table with its row and column tools, a callout and its kind, a collapsible section, a footnote and a video, the last two from a small dialog
+│   └── No injected style → Tiptap's own `<style>` is off (`injectCSS: false`), since the hashed CSP refuses it; the editor's look comes from `prose-orkide` ← see [[docs/security]]
 ├── 4. Rendered on save → HTML, Markdown and a reading time, pure and DOM-free ← see [[docs/flows/publishing]] → packages/content/src/render.ts#renderDocument
 │   ├── Reading time → words per 220 per minute, rounded up, never below one → packages/content/src/render.ts#readingTime
 │   ├── Code blocks → highlighted on the server as `hljs-*` classes, so no highlighter reaches the browser; an unknown language is a plain block (ADR-038) → packages/content/src/highlight.ts#renderCodeBlock
