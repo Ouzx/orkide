@@ -245,11 +245,11 @@ describe("blocks", () => {
   it("renders embeds and tables without inline styles", () => {
     const { html } = renderDocument(document);
 
+    // A video is a link to its page until pressed: no request reaches the player before that.
+    expect(html).not.toContain("<iframe");
     expect(html).toContain(
-      'src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"'
+      '<figure class="embed" data-embed="youtube" data-video="dQw4w9WgXcQ"><a class="embed-facade" data-player="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ" data-provider="YouTube" data-title="Talk" href="https://www.youtube.com/watch?v=dQw4w9WgXcQ"><span class="embed-play" aria-hidden="true"></span><span class="embed-title">Talk</span><span class="embed-provider">YouTube</span></a></figure>'
     );
-    expect(html).toMatch(/<iframe [^>]*sandbox="allow-scripts /u);
-    expect(html).toContain('title="Talk"');
     expect(html).toContain(
       '<div class="table-scroll" tabindex="0"><table><tbody><tr><th><p>Name</p></th></tr><tr><td><p>Orkide</p></td></tr></tbody></table></div>'
     );

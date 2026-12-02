@@ -9,7 +9,12 @@ import {
   serializeChildrenToHTMLString,
 } from "@tiptap/static-renderer/pm/html-string";
 
-import { contentExtensions, escapeHtml } from "./extensions.ts";
+import {
+  contentExtensions,
+  EMBED_PROVIDERS,
+  escapeHtml,
+  isSafeEmbed,
+} from "./extensions.ts";
 import { renderCodeBlock } from "./highlight.ts";
 
 /** Average adult silent reading speed for technical prose. */
@@ -64,6 +69,20 @@ const cell =
     })}>${serializeChildrenToHTMLString(children)}</${tag}>`;
 
 /**
+ * A video on a page: a link to it on its site, which the page's script turns into the player when
+ * pressed. Nothing loads from YouTube or Vimeo before that (docs/flows/visitor-privacy.md).
+ */
+const videoFacade = ({ node }: { node: Node }) => {
+  const title = String(node.attrs.title ?? "");
+  if (!isSafeEmbed(node.attrs)) {
+    throw new Error("An embed must be a YouTube or Vimeo video.");
+  }
+  const { provider, videoId } = node.attrs;
+  const { name, page, player } = EMBED_PROVIDERS[provider];
+  return `<figure${serializeAttrsToHTMLString({ class: "embed", "data-embed": provider, "data-video": videoId })}><a${serializeAttrsToHTMLString({ class: "embed-facade", "data-player": player(videoId), "data-provider": name, "data-title": title, href: page(videoId) })}><span class="embed-play" aria-hidden="true"></span><span class="embed-title">${escapeHtml(title)}</span><span class="embed-provider">${name}</span></a></figure>`;
+};
+
+/**
  * The ProseMirror schema of the extension set, built on the first render and kept: the static
  * renderer would otherwise build it again for every document (see docs/operations.md, CPU).
  */
@@ -90,6 +109,7 @@ export const renderDocument = (
           `<details class="details">${serializeChildrenToHTMLString(children)}</details>`,
         detailsSummary: ({ children }) =>
           `<summary>${serializeChildrenToHTMLString(children)}</summary>`,
+        embed: videoFacade,
         footnote: ({ node }) => {
           notes.push(String(node.attrs.text));
           const n = notes.length;

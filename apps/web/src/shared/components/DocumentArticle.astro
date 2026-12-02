@@ -180,7 +180,11 @@ const html = document.html.replaceAll(
           )}
         </div>
       )}
-      <div class="o-docbody" data-document>
+      <div
+        class="o-docbody"
+        data-document
+        data-play={m.doc_play_video({}, options)}
+      >
         <!-- Server-rendered from validated Tiptap JSON (allow-listed nodes, marks and link protocols). -->
         <div class="prose-orkide" set:html={html} />
 
@@ -226,6 +230,38 @@ const html = document.html.replaceAll(
       { passive: true }
     );
     paint();
+  }
+
+  // A video is a link until pressed; pressing it loads the player, so nothing reaches YouTube or
+  // Vimeo before (docs/flows/visitor-privacy.md). A modified click still opens the video's page.
+  for (const facade of document.querySelectorAll<HTMLAnchorElement>(
+    "a.embed-facade"
+  )) {
+    const { player, provider, title = "" } = facade.dataset;
+    facade.setAttribute(
+      "aria-label",
+      `${body?.dataset.play ?? ""}: ${title} (${provider ?? ""})`
+    );
+    facade.addEventListener("click", (event) => {
+      if (!player || event.metaKey || event.ctrlKey || event.shiftKey) {
+        return;
+      }
+      event.preventDefault();
+      const frame = document.createElement("iframe");
+      frame.title = title;
+      frame.allow = "autoplay; encrypted-media; fullscreen; picture-in-picture";
+      frame.allowFullscreen = true;
+      frame.referrerPolicy = "strict-origin-when-cross-origin";
+      frame.setAttribute(
+        "sandbox",
+        "allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox"
+      );
+      const src = new URL(player);
+      src.searchParams.set("autoplay", "1");
+      frame.src = src.href;
+      facade.replaceWith(frame);
+      frame.focus();
+    });
   }
 
   const links = [...document.querySelectorAll<HTMLElement>("[data-contents]")];

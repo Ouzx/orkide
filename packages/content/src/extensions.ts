@@ -65,11 +65,13 @@ export const CODE_LANGUAGES = {
 export const EMBED_PROVIDERS = {
   vimeo: {
     id: /^\d{1,12}$/u,
+    name: "Vimeo",
     page: (id: string) => `https://vimeo.com/${id}`,
     player: (id: string) => `https://player.vimeo.com/video/${id}?dnt=1`,
   },
   youtube: {
     id: /^[\w-]{11}$/u,
+    name: "YouTube",
     page: (id: string) => `https://www.youtube.com/watch?v=${id}`,
     player: (id: string) => `https://www.youtube-nocookie.com/embed/${id}`,
   },

@@ -566,6 +566,59 @@
       border: 0;
     }
 
+    /* Before it is pressed, a video is its title and a play mark on the sheet: a link to it, which
+       the page's script turns into the player. Nothing loads from the video's host until then. */
+    & .embed-facade {
+      display: grid;
+      place-content: center;
+      justify-items: center;
+      gap: 12px;
+      height: 100%;
+      padding: 24px;
+      background: none;
+      color: var(--o-ink);
+      text-align: center;
+    }
+
+    & .embed-play {
+      display: grid;
+      place-items: center;
+      width: 64px;
+      height: 64px;
+      border: 1.5px solid var(--o-line);
+      border-radius: 50%;
+      transition:
+        border-color var(--o-dur-hover) var(--o-ease-out),
+        color var(--o-dur-hover) var(--o-ease-out);
+    }
+
+    /* The play triangle, drawn with borders in the text colour. */
+    & .embed-play::before {
+      margin-left: 5px;
+      border-block: 11px solid transparent;
+      border-left: 18px solid currentcolor;
+      content: "";
+    }
+
+    & .embed-facade:is(:hover, :focus-visible) .embed-play {
+      border-color: var(--o-mark);
+      color: var(--o-mark-ink);
+    }
+
+    & .embed-title {
+      max-width: 36ch;
+      font: var(--font-weight-semibold) var(--text-base) / 1.35
+        var(--o-font-text);
+      text-wrap: balance;
+    }
+
+    & .embed-provider {
+      color: var(--o-ink-2);
+      font: var(--font-weight-semibold) var(--text-xs) / 1 var(--o-font-mono);
+      letter-spacing: var(--tracking-wide);
+      text-transform: uppercase;
+    }
+
     /* Footnotes: a callout number in the line, the notes listed under a rule at the end. */
     & .footnote-ref {
       line-height: 0;
