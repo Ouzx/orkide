@@ -60,7 +60,7 @@ Bodies are stored as HTML, so a renderer change (syntax highlighting, ADR-038) r
 
 ## Content in and out as Markdown
 
-Posts and projects can be written as Markdown files and imported, and the database exported back to the same files, which doubles as a backup. From the repository root (a relative folder is taken from where the command is typed): `pnpm content:import <dir>` or `pnpm content:export <dir>`, against the local database, or with `--remote` against production (then purge `posts` and `projects` as above). Import reads every `*.md` under the folder, validates each document with the API's own input schemas, renders it with `renderDocument` and writes it in one file of SQL through Wrangler. It prints a line per file: written (`✓`), skipped (`-`) or invalid (`✗`, with the reasons). Export writes `posts/<slug>.<locale>.md` and `projects/<slug>.<locale>.md`.
+Posts and projects can be written as Markdown files and imported, and the database exported back to the same files, which doubles as a backup. From the repository root (a relative folder is taken from where the command is typed): `pnpm content:import <dir>` or `pnpm content:export <dir>`, against the local database, or with `--remote` against production (then purge `posts` and `projects` as above). Import reads every `*.md` under the folder, validates each document with the API's own input schemas, renders it with `renderDocument` and writes it in one file of SQL through Wrangler. It prints a line per file: written (`✓`), skipped (`-`) or invalid (`✗`, with the reasons). Export writes a posts folder and a projects folder, each file named by its slug and language (my-post.en.md).
 
 ## The format
 
