@@ -12,6 +12,7 @@ Media: the files the site serves outside its pages, drawn from the Blueprint ski
     ├── `og-default` → the link preview of every page without its own → apps/web/public/media/og-default.jpg
     ├── `og-blog` → the link preview of the blog → apps/web/public/media/og-blog.jpg
     ├── `og-portfolio` → the link preview of the portfolio → apps/web/public/media/og-portfolio.jpg
+    ├── `og-card` → the blank card each post's and project's link preview is drawn on → apps/web/public/media/og-card.png
     ├── `email-header` → the transactional email banner → apps/web/public/media/email-header.jpg
     └── `portrait` → JSON-LD `Person.image` → apps/web/public/media/portrait.jpg
 ```
@@ -31,6 +32,7 @@ The Blueprint skin (ADR-032) draws its imagery in code: the cover's isometric, t
 | `og-default` | 1200×630 | a sheet: "G-001 · Cover sheet", the tagline as its title, the stack in isometric, a title block | link preview of every page without its own |
 | `og-blog` | 1200×630 | the same sheet as "G-002 · Drawing index", titled "Writing" | link preview of the blog |
 | `og-portfolio` | 1200×630 | the same sheet as "G-003 · Plates", titled "Work" | link preview of the portfolio |
+| `og-card` | 1200×630 PNG | the sheet with the stack and an empty title block (the mark, the wordmark); the API letters each card over it | base of every document's drawn link preview |
 | `email-header` | 1200×300 | a strip of the sheet: the mark, the wordmark, "G-001 · Cover sheet" | transactional email banner |
 | `portrait` | 512×512 | a photo of the owner (hand-made, not drawn) | JSON-LD `Person.image` |
 

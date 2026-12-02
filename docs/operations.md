@@ -19,11 +19,13 @@ Operations: how Orkide runs in production, what is still set up by hand, and the
 │   ├── ① Deploys → from `main` through Workers Builds, one build per Worker ← see [[docs/flows/ci-deploy]] → apps/api/package.json
 │   ├── ① Remote migrations → the API's Workers Builds command runs them before every deploy; a manual `deploy` does not ← see [[docs/flows/database]] → apps/api/package.json
 │   ├── ① Secrets → `wrangler secret put <NAME>` inside `apps/api`, never in git → apps/api/.dev.vars.example
+│   ├── Turborepo Remote Cache in CI → the repo secret `TURBO_TOKEN` and the variable `TURBO_TEAM` → .github/workflows/ci.yml
 │   ├── Re-rendering stored bodies → after a renderer change, derive every post's and project's HTML again from its JSON ← see [[docs/flows/rich-text]] → apps/api/scripts/rerender-documents.ts
 │   ├── Content in and out as Markdown → `pnpm content:import <dir>` and `pnpm content:export <dir>`, local unless `--remote` (ADR-042) → apps/api/scripts/content.ts
 │   │   ├── The format → one file per translation: front matter, then the body as Markdown
 │   │   └── The guard → `.content-state.json` in the folder keeps each translation's `updated_at`; one saved since is skipped
-│   └── Turborepo Remote Cache in CI → the repo secret `TURBO_TOKEN` and the variable `TURBO_TEAM` → .github/workflows/ci.yml
+│   ├── Drawing link previews again → after the card changes, forget every preview and let the cron draw them ← see [[docs/flows/link-previews]] → apps/api/package.json
+│   └── ① Exporting the database → the search index is a virtual table, which the standard D1 export refuses ← see [[docs/flows/search]]
 └── Rate limiting is approximate → the bindings are soft abuse damping, not a guarantee → apps/api/src/core/middleware/rate-limit.ts#rateLimit
 ```
 
@@ -108,6 +110,14 @@ The body, as Markdown (ADR-040: tables, `> [!NOTE]`, `<details>`, `^[footnote]`,
 ## The guard
 
 Import is idempotent by slug and language, and never overwrites a translation saved after the last import or export to that database. `.content-state.json`, beside the files, keeps per database (`local`, `remote`) the `updated_at` each translation had when it was last imported or exported; a stored translation is written only if it still has it, and every write repeats the check in SQL, so an admin save made while the import runs wins too. A stored translation the folder has never seen is skipped (export first to take it over). A new translation of a stored document adds itself without touching the document's own fields. Import never deletes: a translation without a file stays as it is.
+
+## Drawing link previews again
+
+A changed card (ADR-047) draws itself on a document's next save. To draw every card again at once, after the change is deployed and from `apps/api` with production credentials: `pnpm db:previews --remote`. It deletes every `link_preview` row; each cron tick then queues 25 posts and 25 projects until all are drawn again, and pages show the cover or the section artwork meanwhile. The same command with `--local` (the default) works on the local database; fire a tick by hand there ([[docs/flows/link-previews]]). After the first deploy nothing needs running: the cron finds every published document without a preview.
+
+## Exporting the database
+
+`wrangler d1 export` refuses a database with a virtual table, and the search index is one (ADR-046). Use D1 Time Travel to restore. For a SQL dump, either export with `--compatibility sqlite3_cli_only` (readable by the SQLite CLI, not importable into D1), or drop `search_index` and its six triggers, export, and apply the search migration's SQL again, which rebuilds the index from the translations.
 
 ## Rate limiting is approximate
 

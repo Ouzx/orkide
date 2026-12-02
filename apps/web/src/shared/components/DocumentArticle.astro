@@ -74,6 +74,7 @@ const html = document.html.replaceAll(
   description={document.seoDescription ?? document.summary}
   alternates={documentAlternates(`/${section}`, document.alternates)}
   type="article"
+  card={document.preview && `${document.preview}?w=1280`}
   image={cover ? `${cover.url}?w=1280` : undefined}
   imageAlt={cover?.alt}
   publishedTime={document.publishedAt}

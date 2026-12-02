@@ -9,6 +9,7 @@ const unlocalized = [
   "/_astro/:path(.*)?",
   "/_server-islands/:path(.*)?",
   "/media/:path(.*)?",
+  "/fonts/:path(.*)?",
   "/og/:path(.*)?",
   "/.well-known/:path(.*)?",
   "/robots.txt",
@@ -53,6 +54,13 @@ export default defineConfig({
         ["tr", "/tr/iletisim"],
       ],
       pattern: "/contact",
+    },
+    {
+      localized: [
+        ["en", "/en/search"],
+        ["tr", "/tr/ara"],
+      ],
+      pattern: "/search",
     },
     {
       localized: [

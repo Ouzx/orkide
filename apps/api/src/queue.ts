@@ -2,11 +2,13 @@ import { jobSchema, PermanentJobError } from "./core/jobs.ts";
 import type { JobOf, JobType } from "./core/jobs.ts";
 import { logger } from "./core/logger.ts";
 import { notifyOwner } from "./modules/contact/contact.service.ts";
+import { renderPreviews } from "./modules/preview/preview.service.ts";
 
 /** Maps every job type to the module function that performs it. Exhaustive by construction. */
 const handlers: { readonly [T in JobType]: (job: JobOf<T>) => Promise<void> } =
   {
     "contact.notify-owner": notifyOwner,
+    "preview.render": renderPreviews,
   };
 
 const run = <T extends JobType>(job: JobOf<T>) =>

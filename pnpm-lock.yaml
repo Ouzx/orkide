@@ -498,6 +498,9 @@ importers:
       '@orkide/logger':
         specifier: workspace:*
         version: link:../../packages/logger
+      '@orkide/ui':
+        specifier: workspace:*
+        version: link:../../packages/ui
       '@orkide/validators':
         specifier: workspace:*
         version: link:../../packages/validators

@@ -1,8 +1,8 @@
 /**
  * Draws the brand originals from the skin (packages/ui tokens and fonts) into `design/incoming/`:
  * the favicon and app icon (the orchid mark on a sheet of blueprint paper), the link-preview images
- * (a drawing sheet with its title block and the stack drawn in isometric) and the email header (a
- * strip of the sheet). `pnpm --filter @orkide/web media` then turns them into the served files.
+ * (a drawing sheet with its title block and the stack drawn in isometric), the blank card the API
+ * draws each post's and project's link preview on, and the email header (a strip of the sheet). `pnpm --filter @orkide/web media` then turns them into the served files.
  * A product with its own skin edits the markup below, or drops its own originals into
  * `design/incoming/` instead.
  *
@@ -125,6 +125,24 @@ const preview = (title: string, sheet: string, name: string) =>
     </div>`
   );
 
+/**
+ * The blank link-preview card: the sheet, the stack and a title block with the mark and the name.
+ * The API's job writes the section, the title and the block's labels and values over it at fixed
+ * places, in the document's language (`apps/api/src/modules/preview/preview.card.ts`), so the
+ * cells here must stay where it expects them.
+ */
+const card = page(
+  1200,
+  630,
+  `<div class="frame"></div>
+  <div style="position:absolute; right:70px; top:56px">${stack(380)}</div>
+  <div class="block" style="left:84px; top:466px; width:640px; height:90px; grid-template-columns:262px 200px 1fr">
+    <div style="display:flex; gap:14px; align-items:end">${mark(48, 1.6)}<b style="margin-bottom:2px">Orkide</b></div>
+    <div></div>
+    <div style="border-right:0"></div>
+  </div>`
+);
+
 const browser = await chromium.launch();
 const shoot = async (
   file: string,
@@ -165,6 +183,7 @@ await shoot(
   630
 );
 await shoot("og-portfolio.png", preview("Work", "G-003", "Plates"), 1200, 630);
+await shoot("og-card.png", card, 1200, 630);
 await shoot(
   "email-header.png",
   page(
@@ -181,5 +200,5 @@ await shoot(
 );
 await browser.close();
 process.stdout.write(
-  "brand: favicon, app icon, link previews and email header drawn\n"
+  "brand: favicon, app icon, link previews, the blank card and email header drawn\n"
 );

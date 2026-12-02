@@ -90,6 +90,7 @@ export const findDetail = async (locale: Locale, match: DetailMatch) => {
         ...publicRelations(locale),
         attachments: { with: localized(locale) },
         author: { columns: { image: true, name: true } },
+        previews: { columns: { key: true }, where: { locale } },
         project: {
           columns: { status: true },
           with: {

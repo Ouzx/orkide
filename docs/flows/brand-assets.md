@@ -5,6 +5,7 @@ Brand assets: the favicon, link previews and email banner are drawn from the ski
 ├── 1. Drawn → `pnpm --filter @orkide/web brand` renders originals into `design/incoming/` (git-ignored) with Playwright's Chromium → apps/web/scripts/brand.ts
 │   ├── The mark → the orchid on a sheet of blueprint paper
 │   ├── Link previews → a drawing sheet with its title block and the stack in isometric, drawn by the cover's own geometry ← see [[docs/flows/skin]] → apps/web/src/modules/home/axo.ts#resting
+│   └── The blank card → the same sheet without a title, its title block's cells left for each document's card to fill ← see [[docs/flows/link-previews]]
 │   └── The email header → a strip of the sheet
 ├── 2. Processed → `pnpm --filter @orkide/web media` turns originals into web-ready outputs, idempotently → apps/web/scripts/media.ts
 │   ├── Stable URLs → link previews, the email banner and the portrait go to `public/media/`, where crawlers, email clients and structured data can reach them
@@ -28,11 +29,15 @@ Whole files, for a change outside the symbols the nodes name:
 | `apps/web/public/manifest.webmanifest` | the web manifest |
 | `apps/web/public/media/og-default.jpg`, `apps/web/public/media/og-blog.jpg`, `apps/web/public/media/og-portfolio.jpg` | link previews |
 | `apps/web/public/media/email-header.jpg` | the email banner |
+| `apps/web/public/media/og-card.png` | the blank card each document's link preview is drawn on |
+| `apps/web/public/fonts/archivo-condensed-800.ttf`, `apps/web/public/fonts/chivo-mono-600.ttf` | the fonts the link-preview cards are lettered in |
 | `apps/web/public/media/portrait.jpg` | the owner's portrait for structured data |
 
 ## Drawn
 
 Fonts come from Google Fonts, so the first step needs the network. A product with its own skin edits the markup in the script, or skips it.
+
+The cards' fonts are static instances of the skin's own families (Archivo at width 66 and weight 800; Chivo Mono at weight 600), Latin and Latin Extended merged into one file each, made with fontTools from the files the site's build already downloads. Both are under the SIL Open Font License, named in each file. The Images binding fetches them from the site, never from Google.
 
 ## Processed
 

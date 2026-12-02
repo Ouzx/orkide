@@ -186,3 +186,21 @@ export const siteBlock = defineTable(
     uniqueIndex("site_block_locale_key_idx").on(table.locale, table.key),
   ]
 );
+
+/**
+ * The link-preview image drawn for one translation of a published post or project (ADR-047).
+ * `documentId` is the post's or project's id (UUIDv7, unique across both). A row without a `key` is
+ * queued and not drawn yet; `hash` digests the card that was drawn, so an unchanged card is never
+ * drawn twice. `key` is the content-addressed R2 object, served like any uploaded image.
+ */
+export const linkPreview = defineTable(
+  "link_preview",
+  {
+    documentId: ref().notNull(),
+    locale: locale(),
+    hash: text(),
+    key: text(),
+    ...timestamps(),
+  },
+  (table) => [primaryKey({ columns: [table.documentId, table.locale] })]
+);

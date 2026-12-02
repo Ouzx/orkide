@@ -23,6 +23,8 @@ export interface Props {
   /** Localized path of this page in every locale it exists in, including the current one. */
   alternates: Alternates;
   type?: "website" | "article";
+  /** The document's drawn 1200×630 link-preview card, preferred over every other image. */
+  card?: string | null | undefined;
   /** Absolute or root-relative image URL for link previews (e.g. the document cover). */
   image?: string | undefined;
   /** Section artwork used when the page has no image of its own. */
@@ -41,6 +43,7 @@ const {
   description,
   alternates,
   type = "website",
+  card,
   image,
   imageAlt,
   section = "default",
@@ -52,7 +55,9 @@ const {
 } = Astro.props;
 
 const locale: Locale = Astro.locals.locale;
-const preview = image ?? SECTION_IMAGES[section];
+const preview = card ?? image ?? SECTION_IMAGES[section];
+/** The card and the section artwork are drawn at 1200×630; a cover can be any size. */
+const sized = Boolean(card) || !image;
 const siteName = m.site_name({}, { locale });
 const fullTitle = title.includes(siteName) ? title : `${title} · ${siteName}`;
 const canonical = absoluteUrl(alternates[locale] ?? Astro.url.pathname);
@@ -93,13 +98,15 @@ const otherLocales = Object.keys(alternates).filter(
   />
 ))}
 <meta property="og:image" content={absoluteUrl(preview)} />
-{!image && (
+{sized && (
   <>
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
   </>
 )}
-{image && imageAlt && <meta property="og:image:alt" content={imageAlt} />}
+{!card && image && imageAlt && (
+  <meta property="og:image:alt" content={imageAlt} />
+)}
 {publishedTime && (
   <meta property="article:published_time" content={publishedTime} />
 )}
@@ -107,6 +114,7 @@ const otherLocales = Object.keys(alternates).filter(
   <meta property="article:modified_time" content={modifiedTime} />
 )}
 <meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content={absoluteUrl(preview)} />
 
 {jsonLd && (
   <script

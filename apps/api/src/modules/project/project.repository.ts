@@ -40,7 +40,10 @@ export const findDetail = async (locale: Locale, match: DetailMatch) => {
         "slug" in match
           ? { status: "published", translations: { locale, slug: match.slug } }
           : { id: match.id, translations: { locale } },
-      with: publicRelations(locale),
+      with: {
+        ...publicRelations(locale),
+        previews: { columns: { key: true }, where: { locale } },
+      },
     }),
     db.query.projectTranslation.findFirst({
       columns: { html: true, markdown: true },

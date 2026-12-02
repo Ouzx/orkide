@@ -5,6 +5,7 @@
   "nav_blog": "Blog",
   "nav_portfolio": "Portfolio",
   "nav_contact": "Contact",
+  "nav_search": "Search",
   "nav_admin": "Dashboard",
   "a11y_skip_to_content": "Skip to content",
   "motion_reduce": "Reduce motion",
@@ -398,5 +399,14 @@
   "admin_site_f_source_cta": "Source button",
   "admin_site_f_parts": "Parts list",
   "admin_site_f_qty": "Quantity",
-  "home_rfi_note": "Write to the inbox. Replies come by email."
+  "home_rfi_note": "Write to the inbox. Replies come by email.",
+  "search_title": "Search",
+  "search_description": "Find posts and projects by the words in them.",
+  "search_label": "Words to find",
+  "search_submit": "Search",
+  "search_results": "Results for “{query}”",
+  "search_empty": "Nothing published matches “{query}”.",
+  "search_hint": "Type at least two letters or digits.",
+  "search_more": "More results",
+  "search_first": "First results"
 }

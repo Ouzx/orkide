@@ -137,6 +137,14 @@ interface MediaRow {
 export const mediaUrl = (key: string): `/api/media/${string}` =>
   `/api/media/${key.replace(/^media\//u, "")}`;
 
+/** URL of a document's drawn link preview in the requested locale, once it exists. */
+export const toPreview = (
+  previews: readonly { readonly key: string | null }[]
+): string | null => {
+  const key = previews[0]?.key;
+  return key ? mediaUrl(key) : null;
+};
+
 export const toMedia = (row: MediaRow, locale: Locale): Media => {
   const translation = pickTranslation(row.translations, locale);
   return {
