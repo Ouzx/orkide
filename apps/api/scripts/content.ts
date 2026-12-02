@@ -3,15 +3,19 @@
  * or as `pnpm content:import <dir>` / `pnpm content:export <dir>` from the repository root:
  *
  *   node scripts/content.ts import <dir> [--remote]   # Markdown files → posts and projects
- *   node scripts/content.ts export <dir> [--remote]   # posts and projects → Markdown files
+ *   node scripts/content.ts export <dir> [--remote] [--force]   # posts and projects → Markdown files
  *
  * The local Miniflare database is the default. Import validates every document with the API's own
  * input schemas and renders it with `renderDocument`; a document is a draft unless its front
  * matter says otherwise. It is idempotent by slug and language, and never overwrites a translation
  * saved after the last import or export to that database: `<dir>/.content-state.json` keeps the
- * `updated_at` each one had then, and every write is guarded on it.
+ * `updated_at` each one had then, and every write is guarded on it. Export likewise never
+ * overwrites a file edited since the last import or export wrote or read it (its SHA-256 is kept
+ * there too), unless `--force`, and leaves out a document whose table merges cells, which
+ * Markdown cannot hold.
  */
 import { execFileSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   existsSync,
   mkdirSync,
@@ -26,6 +30,7 @@ import path from "node:path";
 
 import {
   fromMarkdown,
+  hasMergedCells,
   renderDocument,
   toMarkdown,
 } from "@orkide/content/render";
@@ -40,10 +45,13 @@ const [command, folder, ...flags] = process.argv.slice(2);
 if (
   (command !== "import" && command !== "export") ||
   !folder ||
-  flags.some((flag) => flag !== "--remote")
+  flags.some(
+    (flag) =>
+      flag !== "--remote" && (flag !== "--force" || command !== "export")
+  )
 ) {
   process.stderr.write(
-    "Usage: node scripts/content.ts import|export <dir> [--remote]\n"
+    "Usage: node scripts/content.ts import|export <dir> [--remote] [--force]\n"
   );
   process.exit(1);
 }
@@ -73,10 +81,19 @@ type Row = Record<string, string | number | null>;
 const kinds = ["post", "project"] as const;
 type Kind = (typeof kinds)[number];
 
-/** What `.content-state.json` keeps: per database, each translation's `updated_at`. */
-type State = Record<string, Record<string, number>>;
+/**
+ * What `.content-state.json` keeps: per database, each translation's `updated_at`; per file, the
+ * SHA-256 of what was last exported to it or imported from it.
+ */
+interface State {
+  files?: Record<string, string>;
+  local?: Record<string, number>;
+  remote?: Record<string, number>;
+}
 const statePath = path.join(root, ".content-state.json");
-const database = target.slice(2);
+const database = target === "--remote" ? "remote" : "local";
+const sha256 = (text: string) =>
+  createHash("sha256").update(text).digest("hex");
 const readState = (): State =>
   existsSync(statePath)
     ? (JSON.parse(readFileSync(statePath, "utf-8")) as State)
@@ -355,6 +372,13 @@ const validate = ({ kind, entries }: Imported) => {
     summary: text(own.summary) ?? "",
     title: text(own.title) ?? "",
   }));
+  if (
+    fields.publishedAt !== null &&
+    fields.publishedAt !== undefined &&
+    !Number.isFinite(new Date(String(fields.publishedAt)).getTime())
+  ) {
+    throw new Error(`publishedAt: ${String(fields.publishedAt)} is not a date`);
+  }
   // Drafts by default.
   const input = { status: "draft", ...fields, translations };
   const parsed =
@@ -512,6 +536,7 @@ const documentStatements = (
 const importFiles = () => {
   const state = readState();
   const known = { ...state[database] };
+  const hashes = { ...state.files };
   const now = Date.now();
   const statements: string[] = [];
   /** Statement index → the translation it writes, to record what was written. */
@@ -566,13 +591,15 @@ const importFiles = () => {
       process.stdout.write(`- ${file}: skipped, saved while importing\n`);
     } else {
       known[key] = now;
+      // The file now matches its row, so a later export may overwrite it.
+      hashes[file] = sha256(readFileSync(path.join(root, file), "utf-8"));
       imported += 1;
       process.stdout.write(`✓ ${file}\n`);
     }
   }
   writeFileSync(
     statePath,
-    `${JSON.stringify({ ...state, [database]: known }, null, 2)}\n`
+    `${JSON.stringify({ ...state, [database]: known, files: hashes }, null, 2)}\n`
   );
   process.stdout.write(
     `Imported ${imported}, skipped ${skipped}. On a deployed site, purge \`posts\` and \`projects\` (save any post and any project).\n`
@@ -591,7 +618,10 @@ const iso = (value: unknown) =>
 const exportFiles = () => {
   const state = readState();
   const known = { ...state[database] };
+  const hashes = { ...state.files };
+  const force = flags.includes("--force");
   let count = 0;
+  let skipped = 0;
   for (const kind of kinds) {
     const documents = kind === "post" ? postRows : projectRows;
     const tags = kind === "post" ? postTagRows : projectTagRows;
@@ -650,13 +680,35 @@ const exportFiles = () => {
               ...line("completedAt", iso(document.completed_at)),
             ]),
       ];
-      const body = toMarkdown(
-        JSON.parse(String(translation.content)) as RichTextDocument
-      );
-      writeFileSync(
-        path.join(root, `${kind}s`, `${translation.slug}.${locale}.md`),
-        `---\n${front.join("\n")}\n---\n${body}\n`
-      );
+      const content = JSON.parse(
+        String(translation.content)
+      ) as RichTextDocument;
+      const file = `${kind}s/${translation.slug}.${locale}.md`;
+      if (hasMergedCells(content)) {
+        skipped += 1;
+        process.stdout.write(
+          `✗ ${file}: a table merges cells, which Markdown cannot hold; it stays in the database only\n`
+        );
+        continue;
+      }
+      const output = `---\n${front.join("\n")}\n---\n${toMarkdown(content)}\n`;
+      const onDisk = existsSync(path.join(root, file))
+        ? readFileSync(path.join(root, file), "utf-8")
+        : undefined;
+      if (
+        !force &&
+        onDisk !== undefined &&
+        onDisk !== output &&
+        hashes[file] !== sha256(onDisk)
+      ) {
+        skipped += 1;
+        process.stdout.write(
+          `- ${file}: skipped, edited since the last export or import (import it, or --force)\n`
+        );
+        continue;
+      }
+      writeFileSync(path.join(root, file), output);
+      hashes[file] = sha256(output);
       // The files now match the rows: importing them again (edited or not) may update them.
       known[stateKey(kind, String(document.id), String(locale))] = Number(
         translation.updated_at
@@ -666,9 +718,11 @@ const exportFiles = () => {
   }
   writeFileSync(
     statePath,
-    `${JSON.stringify({ ...state, [database]: known }, null, 2)}\n`
+    `${JSON.stringify({ ...state, [database]: known, files: hashes }, null, 2)}\n`
   );
-  process.stdout.write(`Exported ${count} translation(s) to ${root}.\n`);
+  process.stdout.write(
+    `Exported ${count} translation(s) to ${root}${skipped ? `; skipped ${skipped}` : ""}.\n`
+  );
 };
 
 if (command === "import") {

@@ -1,4 +1,4 @@
-import type { RichTextDocument } from "@orkide/db/rich-text";
+import type { RichTextDocument, RichTextNode } from "@orkide/db/rich-text";
 import { MarkdownManager } from "@tiptap/markdown";
 import type { Node } from "@tiptap/pm/model";
 import {
@@ -31,6 +31,15 @@ const markdown = new MarkdownManager({ extensions: contentExtensions });
 /** A document as Markdown: the `.md` alternates, `llms-full.txt` and content export. */
 export const toMarkdown = (document: RichTextDocument): string =>
   markdown.serialize(document).trim();
+
+/**
+ * Whether a table in the document merges cells. GFM tables cannot, so its Markdown splits them:
+ * fine for reading, but such a document must not be exported to be imported back.
+ */
+export const hasMergedCells = (node: RichTextNode): boolean =>
+  Number(node.attrs?.colspan ?? 1) > 1 ||
+  Number(node.attrs?.rowspan ?? 1) > 1 ||
+  (node.content ?? []).some(hasMergedCells);
 
 /** Markdown (content import) as a document; validate it like any other input before saving. */
 export const fromMarkdown = (source: string): RichTextDocument => {

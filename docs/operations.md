@@ -23,7 +23,7 @@ Operations: how Orkide runs in production, what is still set up by hand, and the
 │   ├── Re-rendering stored bodies → after a renderer change, derive every post's and project's HTML again from its JSON ← see [[docs/flows/rich-text]] → apps/api/scripts/rerender-documents.ts
 │   ├── Content in and out as Markdown → `pnpm content:import <dir>` and `pnpm content:export <dir>`, local unless `--remote` (ADR-042) → apps/api/scripts/content.ts
 │   │   ├── The format → one file per translation: front matter, then the body as Markdown
-│   │   └── The guard → `.content-state.json` in the folder keeps each translation's `updated_at`; one saved since is skipped
+│   │   └── The guard → `.content-state.json` in the folder keeps each translation's `updated_at` and each file's SHA-256; a translation saved since is not imported, a file edited since is not exported over (`--force` overrides)
 │   ├── Drawing link previews again → after the card changes, forget every preview and let the cron draw them ← see [[docs/flows/link-previews]] → apps/api/package.json
 │   └── ① Exporting the database → the search index is a virtual table, which the standard D1 export refuses ← see [[docs/flows/search]]
 └── Rate limiting is approximate → the bindings are soft abuse damping, not a guarantee → apps/api/src/core/middleware/rate-limit.ts#rateLimit
@@ -109,7 +109,9 @@ The body, as Markdown (ADR-040: tables, `> [!NOTE]`, `<details>`, `^[footnote]`,
 
 ## The guard
 
-Import is idempotent by slug and language, and never overwrites a translation saved after the last import or export to that database. `.content-state.json`, beside the files, keeps per database (`local`, `remote`) the `updated_at` each translation had when it was last imported or exported; a stored translation is written only if it still has it, and every write repeats the check in SQL, so an admin save made while the import runs wins too. A stored translation the folder has never seen is skipped (export first to take it over). A new translation of a stored document adds itself without touching the document's own fields. Import never deletes: a translation without a file stays as it is.
+Import is idempotent by slug and language, and never overwrites a translation saved after the last import or export to that database. `.content-state.json`, beside the files, keeps per database (`local`, `remote`) the `updated_at` each translation had when it was last imported or exported; a stored translation is written only if it still has it, and every write repeats the check in SQL, so an admin save made while the import runs wins too. A stored translation the folder has never seen is skipped (export first to take it over). A new translation of a stored document adds itself without touching the document's own fields. Import never deletes: a translation without a file stays as it is. A `publishedAt` that is not a date fails its document, as any invalid field does.
+
+Export keeps the other direction safe: the state also holds the SHA-256 of each file as the last export wrote it or the last import read it, and a file on disk that differs from both that and the new text is skipped with a warning, so an edit not yet imported is never lost; `pnpm content:export <dir> --force` overwrites it. A document whose table merges cells (`colspan`, `rowspan`) is left out of the export with a `✗` line: a Markdown table cannot merge cells, so importing it back would split them. Its `.md` alternate shows the cells split.
 
 ## Drawing link previews again
 

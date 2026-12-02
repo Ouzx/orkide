@@ -59,7 +59,7 @@ highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript
 | Block | Stored as | HTML (the class contract a skin styles) | Markdown |
 | --- | --- | --- | --- |
 | Code block | `codeBlock` with `language` | `<pre><code class="language-<id>">` with `hljs-*` spans | a fence one backtick longer than the longest backtick run inside, three at least, so a fence in the code reads back as code |
-| Table | `table` › `tableRow` › `tableHeader` / `tableCell` › blocks | `<div class="table-scroll" tabindex="0"><table><tbody>…`, `colspan`/`rowspan` kept, widths and alignment dropped | a GFM table |
+| Table | `table` › `tableRow` › `tableHeader` / `tableCell` › blocks | `<div class="table-scroll" tabindex="0"><table><tbody>…`, `colspan`/`rowspan` kept, widths and alignment dropped | a GFM table; merged cells come out split, so content export leaves such a document out |
 | Callout | `callout` with `kind: note \| warning`, around blocks | `<div class="callout callout-note" data-callout="note" role="note">` | GitHub's alert, `> [!NOTE]` or `> [!WARNING]` |
 | Collapsible section | `details` › `detailsSummary` (plain text) + blocks | `<details class="details"><summary>…</summary>…</details>`, closed | the same HTML, with Markdown inside |
 | Footnote | inline `footnote` with `text` | `<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" role="doc-noteref">1</a></sup>`, then `<section class="footnotes" role="doc-endnotes"><ol><li id="fn-1">…` with a `↩` back link | Pandoc's inline note, `^[text]` |

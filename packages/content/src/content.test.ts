@@ -1,9 +1,11 @@
+import type { RichTextDocument } from "@orkide/db/rich-text";
 import { describe, expect, it } from "vitest";
 
 import { CODE_LANGUAGES, parseEmbedUrl } from "./extensions.ts";
 import { isHighlightable } from "./highlight.ts";
 import {
   fromMarkdown,
+  hasMergedCells,
   readingTime,
   renderDocument,
   toMarkdown,
@@ -305,6 +307,42 @@ describe(parseEmbedUrl, () => {
     "not a url",
   ])("refuses %s", (url) => {
     expect(parseEmbedUrl(url)).toBeUndefined();
+  });
+});
+
+const table = (attrs: Record<string, unknown>) =>
+  ({
+    content: [
+      {
+        content: [
+          {
+            content: [
+              { attrs, content: [{ type: "paragraph" }], type: "tableHeader" },
+            ],
+            type: "tableRow",
+          },
+        ],
+        type: "table",
+      },
+    ],
+    type: "doc",
+  }) as RichTextDocument;
+
+describe(hasMergedCells, () => {
+  it.each([
+    [{ colspan: 2 }, true],
+    [{ rowspan: 3 }, true],
+    [{ colspan: 1, rowspan: 1 }, false],
+    [{}, false],
+  ])("reads %j as merged: %s", (attrs, merged) => {
+    expect(hasMergedCells(table(attrs))).toBe(merged);
+  });
+
+  it("finds that Markdown would split a merged header", () => {
+    const merged = table({ colspan: 2 });
+    const { content } = fromMarkdown(toMarkdown(merged));
+
+    expect(hasMergedCells({ content, type: "doc" })).toBeFalsy();
   });
 });
 
