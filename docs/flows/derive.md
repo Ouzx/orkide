@@ -4,7 +4,7 @@
 Legend: ① must read
 Deriving a product: a full-history clone that keeps Orkide as `upstream`, renamed onto its owner's own Cloudflare resources by one script, then kept current by merging Orkide's `main`
 ├── 1. Cloned → with the full history and Orkide as the `upstream` remote, push disabled, so later fixes merge → ./README.md
-├── ① 2. Set up → `pnpm derive <name> --domain --email --account-id`, once, from the root; `--dry-run` prints every command and change and does nothing → scripts/derive.ts
+├── 2. ① Set up → `pnpm derive <name> --domain --email --account-id`, once, from the root; `--dry-run` prints every command and change and does nothing → scripts/derive.ts
 │   ├── Asked → the name, the domain, the owner's email and the account id, as flags or at the prompt; each is validated before anything runs
 │   ├── Created → the D1 database, the R2 bucket, the queue and its dead-letter queue, the Flagship app, through Wrangler in the API app; a failure stops before any file is written and names what was created
 │   ├── Written → both Workers' names, the Service Binding, the resource names and ids, the origin, the owner's email and the Turnstile test key ← see [[docs/flows/ci-deploy]] → apps/api/wrangler.jsonc
@@ -15,7 +15,7 @@ Deriving a product: a full-history clone that keeps Orkide as `upstream`, rename
 │   └── Printed → what Wrangler cannot do safely for you: the Turnstile widget, the secrets and the first deploy, the custom domain, Analytics Engine, the rate-limit ids, Workers Builds
 ├── 3. Run locally ← see [[docs/flows/local-setup]]
 ├── 4. Kept current → fetch `upstream`, merge its `main` into an integration branch, run the checks, merge with a merge commit → ./README.md
-└── 5. Licensed → MIT → ./LICENSE
+└── 5. Licensed → MIT: the `LICENSE` file, and `license` in the root manifest → ./package.json
 ```
 
 ## Cloned
