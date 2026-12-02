@@ -22,6 +22,14 @@ import {
   problems,
 } from "../../core/responses.ts";
 import { isPublishing } from "../../shared/documents.ts";
+import {
+  mintPreview,
+  PREVIEW_HEADER,
+  previewHeaders,
+  previewRequestSchema,
+  previewTokenSchema,
+  verifyPreview,
+} from "../../shared/preview.ts";
 import * as service from "./post.service.ts";
 
 const PostSummary = postSummarySchema.openapi("PostSummary");
@@ -57,6 +65,37 @@ const read = createRoute({
   responses: { 200: json(PostDetail, "The post"), ...problems(404) },
   summary: "Get a published post by slug",
   tags: ["Posts"],
+});
+
+const preview = createRoute({
+  method: "get",
+  path: "/preview/posts",
+  request: { headers: previewHeaders },
+  responses: {
+    200: json(PostDetail, "The post as saved, whatever its status"),
+    ...problems(404),
+  },
+  summary: "Get a post through a preview token (never cached)",
+  tags: ["Posts"],
+});
+
+const adminPreview = createRoute({
+  ...admin,
+  method: "post",
+  middleware: [requirePermission({ post: ["update"] })] as const,
+  path: "/admin/posts/{id}/preview",
+  request: {
+    body: {
+      content: { "application/json": { schema: previewRequestSchema } },
+      required: true,
+    },
+    params: idParams,
+  },
+  responses: {
+    200: json(previewTokenSchema, "A short-lived token for one locale"),
+    ...problems(401, 403, 404),
+  },
+  summary: "Mint a preview token for a post",
 });
 
 const adminList = createRoute({
@@ -138,10 +177,31 @@ export const postRoutes = createRouter()
   })
   .openapi(read, async (c) =>
     c.json(
-      await service.getPublished(c.var.language, c.req.valid("param").slug),
+      await service.getDetail(c.var.language, {
+        slug: c.req.valid("param").slug,
+      }),
       200
     )
   )
+  .openapi(preview, async (c) => {
+    const { id, locale } = await verifyPreview(
+      c.req.valid("header")[PREVIEW_HEADER],
+      "post"
+    );
+    c.header("x-robots-tag", "noindex");
+    return c.json(await service.getDetail(locale, { id }), 200);
+  })
+  .openapi(adminPreview, async (c) => {
+    const { id } = c.req.valid("param");
+    const { translations } = await service.getById(id);
+    return c.json(
+      await mintPreview(
+        { id, kind: "post", locale: c.req.valid("json").locale },
+        translations
+      ),
+      200
+    );
+  })
   .openapi(adminList, async (c) => c.json(await service.listAll(), 200))
   .openapi(adminRead, async (c) =>
     c.json(await service.getById(c.req.valid("param").id), 200)

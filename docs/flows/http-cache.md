@@ -13,6 +13,7 @@ Legend: ① must read
 ├── 3. Pages → a rendered page is cached by the web Worker the same way, under the tags of the data it shows → apps/web/src/shared/lib/cache.ts#cachePage
 │   ├── Lifetime → 5 minutes fresh, a day stale while revalidating; five minutes is the cadence of the publishing cron, which cannot purge this cache
 │   ├── A page is a pure function of its URL → no cookies or per-visitor data in the HTML; preferences live in the browser ← see [[docs/flows/pages]]
+│   ├── ① A preview → `?preview=` skips `cachePage` and answers `private, no-store`, `noindex`; the cache keys on the query string, so it never stands in for the published page (ADR-044) ← see [[docs/flows/publishing]] → apps/web/src/shared/lib/cache.ts#previewPage
 │   └── Provider → Astro's route cache over Workers Cache → apps/web/astro.config.ts
 ├── 4. A write → the service calls `purge` with the tags or paths it changed ← see [[docs/flows/publishing]] → apps/api/src/core/cache.ts#purge
 │   ├── The API's own cache → purged in every data center; a failure throws, so a write never reports success over a stale cache

@@ -2,6 +2,7 @@ import { SLUG_MAX_LENGTH, slugify } from "@orkide/content/slug";
 import type { Locale } from "@orkide/i18n";
 import { locales } from "@orkide/i18n";
 import { m } from "@orkide/i18n/messages";
+import { localizeHref } from "@orkide/i18n/runtime";
 import { Badge } from "@orkide/ui/kit/badge";
 import { Button } from "@orkide/ui/kit/button";
 import { Checkbox } from "@orkide/ui/kit/checkbox";
@@ -15,9 +16,10 @@ import type {
 } from "@orkide/validators/content";
 import { TEXT_MAX } from "@orkide/validators/limits";
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
-import { ImagePlus, Plus, X } from "lucide-react";
+import { Eye, ImagePlus, Plus, X } from "lucide-react";
 import { useId, useRef, useState } from "react";
 import type { FormEvent, ReactNode } from "react";
+import { toast } from "sonner";
 
 import { problemOf, queries, translationFor } from "../api.ts";
 import { useAdmin } from "../context.tsx";
@@ -241,6 +243,64 @@ const languageName = (locale: Locale) =>
     tr: () => m.locale_name_tr({}, { locale: "tr" }),
   })[locale]();
 
+/** How the editor opens a saved document's public page through a preview token (ADR-044). */
+export interface DocumentPreview {
+  /** The public section the document lives under, e.g. `/blog`. */
+  readonly section: string;
+  readonly mint: (locale: Locale) => Promise<{ readonly token: string }>;
+}
+
+/**
+ * Opens the saved translation's public page in a new tab. The tab opens inside the click, before
+ * the token request, so the browser doesn't treat it as a pop-up.
+ */
+const openPreview = async (
+  { section, mint }: DocumentPreview,
+  translation: Translation,
+  failed: string
+) => {
+  const tab = globalThis.open("", "_blank");
+  if (tab) {
+    tab.opener = null;
+  }
+  try {
+    const { token } = await mint(translation.locale);
+    const path = localizeHref(`${section}/${translation.slug}`, {
+      locale: translation.locale,
+    });
+    if (tab) {
+      tab.location.href = `${path}?preview=${encodeURIComponent(token)}`;
+    }
+  } catch {
+    tab?.close();
+    toast.error(failed);
+  }
+};
+
+/** Opens the tab's saved translation; nothing for an unsaved document or translation. */
+const PreviewButton = ({
+  preview,
+  saved,
+}: {
+  readonly preview: DocumentPreview | undefined;
+  readonly saved: Translation | undefined;
+}) => {
+  const { options } = useAdmin();
+  return preview && saved ? (
+    <Button
+      type="button"
+      variant="outline"
+      className="w-full"
+      onClick={() =>
+        openPreview(preview, saved, m.admin_preview_failed({}, options))
+      }
+    >
+      <Eye aria-hidden="true" />
+      {m.admin_preview({}, options)}
+    </Button>
+  ) : null;
+};
+
 /**
  * Editor for a post or project. Owns translations, status, schedule, tags and cover; the page
  * adds kind-specific sidebar fields (`sidebar`) and turns the draft into an API payload.
@@ -252,6 +312,7 @@ export const DocumentForm = ({
   issues,
   saving,
   sidebar,
+  preview,
   onSubmit,
 }: {
   readonly initial: DocumentDraft;
@@ -261,6 +322,8 @@ export const DocumentForm = ({
   readonly issues: FieldIssues;
   readonly saving: boolean;
   readonly sidebar?: ReactNode;
+  /** Offered for the saved translations of a saved document; it shows the last save. */
+  readonly preview?: DocumentPreview;
   readonly onSubmit: (draft: DocumentDraft) => void;
 }) => {
   const { locale, options } = useAdmin();
@@ -442,6 +505,12 @@ export const DocumentForm = ({
                   ? m.admin_saving({}, options)
                   : m.admin_save({}, options)}
               </Button>
+            ) : null}
+            {canSave ? (
+              <PreviewButton
+                preview={preview}
+                saved={initial.translations.find((each) => each.locale === tab)}
+              />
             ) : null}
           </Panel>
 

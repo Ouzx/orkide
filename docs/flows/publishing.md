@@ -1,6 +1,7 @@
 # Publishing a post or a project
 
 ```tree
+Legend: ① must read
 Publishing: an admin saves a document in one or more languages, the API validates and renders it, writes it atomically and purges what readers have cached
 ├── 1. Edited → the admin's editor holds a draft: status, schedule, cover, category, tags, and one translation per language ← see [[docs/flows/admin]]
 │   ├── Post → apps/web/src/modules/admin/posts/post-editor-page.tsx
@@ -21,7 +22,14 @@ Publishing: an admin saves a document in one or more languages, the API validate
 ├── 6. Purged → the service calls `purge("posts")` (or `"projects"`) after every write, so readers see it at once ← see [[docs/flows/http-cache]] → apps/api/src/modules/post/post.service.ts#create
 ├── 7. Read back → the saved record returns, so the editor shows what the server stored → apps/api/src/modules/post/post.service.ts#getById
 ├── 8. Later → a scheduled document is published by the cron when its time comes ← see [[docs/flows/scheduled]] → apps/api/src/modules/post/post.service.ts#publishDue
-└── 9. Deleted → the row goes, its translations and tag links cascade, the cache is purged → apps/api/src/modules/post/post.service.ts#remove
+├── 9. Deleted → the row goes, its translations and tag links cascade, the cache is purged → apps/api/src/modules/post/post.service.ts#remove
+└── 10. ① Previewed → the editor's Preview opens the saved document's real page through a ten-minute token, never cached (ADR-044) ← see [[docs/security]]
+    ├── The button → for a saved translation; it opens the tab first, then asks for the token → apps/web/src/modules/admin/components/document-form.tsx#openPreview
+    ├── Minted → `POST /api/admin/posts/{id}/preview` with a locale, for those who may `update`; the same for projects → apps/api/src/modules/post/post.routes.ts#postRoutes
+    ├── The token → one kind, one id, one locale and an expiry, signed with HMAC-SHA256 under a key derived from the auth secret → apps/api/src/shared/preview.ts#signPreview
+    ├── Checked → a bad signature, another kind or an expired token is a 404 → apps/api/src/shared/preview.ts#verifyPreview
+    ├── Read → `GET /api/preview/posts` with the token in a header, through the published page's own query by id, at any status ← see [[docs/flows/reading-content]] → apps/api/src/modules/post/post.service.ts#getDetail
+    └── Shown → the public page itself, with `?preview=`; it skips `cachePage` and answers `private, no-store`, `noindex` ← see [[docs/flows/pages]] → apps/web/src/shared/lib/cache.ts#previewPage
 ```
 
 Whole files, for a change outside the symbols the nodes name:
@@ -51,3 +59,7 @@ Whole files, for a change outside the symbols the nodes name:
 D1 has no interactive transactions, so a write that spans tables is a `db.batch([...])`, D1's atomic unit. A document's statuses are `draft`, `scheduled`, `published` and `archived` (`packages/db/src/schema/content.ts`).
 
 A project also keeps `featured`, `position`, `startedAt`, `completedAt` and two links. The portfolio is small and curated, so readers get one ordered list ([[docs/flows/reading-content]]).
+
+## Previewed
+
+A preview shows the last save. Saving a published document publishes it at once, so a preview is for drafts, scheduled and archived documents, and for a translation before its document is published. The page's slug and locale must match the token's, or it answers 404; the token itself carries the id, so it cannot open another document. Tests: `apps/api/test/preview.test.ts`.

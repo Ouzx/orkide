@@ -25,13 +25,28 @@ export const listPosts = (
     )
   );
 
-/** `undefined` when no published post has this slug in this locale. */
-export const getPost = (
+/**
+ * `undefined` when no published post has this slug in this locale. With a `preview` token
+ * (ADR-044) it is the post the token opens, at any status, and only if it is this slug and locale.
+ */
+export const getPost = async (
   slug: string,
   locale: Locale,
-  options?: ClientRequestOptions
-) =>
-  orNotFound(
+  options?: ClientRequestOptions,
+  preview?: string | null
+) => {
+  if (preview) {
+    const draft = await orNotFound(
+      parseResponse(
+        api.api.preview.posts.$get(
+          { header: { "orkide-preview": preview } },
+          options
+        )
+      )
+    );
+    return draft?.slug === slug && draft.locale === locale ? draft : undefined;
+  }
+  return orNotFound(
     parseResponse(
       api.api.posts[":slug"].$get(
         { param: { slug }, query: { locale } },
@@ -39,6 +54,7 @@ export const getPost = (
       )
     )
   );
+};
 
 export const getTaxonomy = (locale: Locale) =>
   parseResponse(api.api.taxonomy.$get({ query: { locale } }));

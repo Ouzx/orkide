@@ -22,6 +22,7 @@ export default defineConfig({
           GITHUB_CLIENT_SECRET: "test",
           LOG_LEVEL: "warn",
           RESEND_API_KEY: "re_test",
+          SETUP_TOKEN: "test-setup-token-test-setup-token-0000",
           TEST_MIGRATIONS: await readD1Migrations({
             migrationsDir,
             migrationsPattern: `${migrationsDir}/*/migration.sql`,

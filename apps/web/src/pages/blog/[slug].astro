@@ -6,7 +6,7 @@ import { Paperclip } from "lucide-react";
 import { getPost } from "@/modules/blog/blog.data.ts";
 import PlateArt from "@/modules/portfolio/PlateArt.astro";
 import DocumentArticle from "@/shared/components/DocumentArticle.astro";
-import { cachePage } from "@/shared/lib/cache.ts";
+import { cachePage, previewPage } from "@/shared/lib/cache.ts";
 import { asVisitor } from "@/shared/lib/forward.ts";
 import { formatDate } from "@/shared/lib/i18n.ts";
 import { parseDocumentParam, markdownResponse } from "@/shared/lib/markdown.ts";
@@ -21,16 +21,22 @@ import { absoluteUrl } from "@/shared/site.ts";
 const { locale } = Astro.locals;
 const options = { locale };
 const { slug, markdown } = parseDocumentParam(Astro.params.slug);
-const post = await getPost(slug, locale, asVisitor(Astro.request));
+// A preview token (ADR-044) opens the saved post at any status, outside every cache.
+const preview = Astro.url.searchParams.get("preview");
+const post = await getPost(slug, locale, asVisitor(Astro.request), preview);
 if (!post) {
   return notFound(Astro, locale);
 }
 
 const path = localizeHref(`/blog/${post.slug}`, options);
-// The page shows the project the post is about, so a project write purges it too.
-cachePage(Astro, "posts", "projects");
+if (preview) {
+  previewPage(Astro);
+} else {
+  // The page shows the project the post is about, so a project write purges it too.
+  cachePage(Astro, "posts", "projects");
+}
 // `<url>.md` and `Accept: text/markdown` (rewritten by the middleware) get the Markdown variant.
-if (markdown) {
+if (markdown && !preview) {
   return markdownResponse(post, absoluteUrl(path));
 }
 const blogPath = localizeHref("/blog", options);

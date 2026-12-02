@@ -10,6 +10,7 @@ import type {
 import { purge } from "../../core/cache.ts";
 import { ApiError } from "../../core/errors.ts";
 import { decodeCursor, paginate } from "../../shared/cursor.ts";
+import type { DetailMatch } from "../../shared/documents.ts";
 import {
   pickTranslation,
   renderTranslations,
@@ -26,9 +27,7 @@ import * as repository from "./post.repository.ts";
 type PublishedRow = Awaited<
   ReturnType<typeof repository.listPublished>
 >[number];
-type DetailRow = NonNullable<
-  Awaited<ReturnType<typeof repository.findPublishedBySlug>>
->;
+type DetailRow = NonNullable<Awaited<ReturnType<typeof repository.findDetail>>>;
 type AdminRow = NonNullable<Awaited<ReturnType<typeof repository.findById>>>;
 
 const toSummary = (
@@ -108,11 +107,12 @@ export const listPublished = async ({ cursor, ...params }: ListParams) => {
   };
 };
 
-export const getPublished = async (
+/** A reader page's post: published by slug, or any status by id for a preview (ADR-044). */
+export const getDetail = async (
   locale: Locale,
-  slug: string
+  match: DetailMatch
 ): Promise<PostDetail> => {
-  const row = await repository.findPublishedBySlug(locale, slug);
+  const row = await repository.findDetail(locale, match);
   const summary = row ? toSummary(row, locale) : null;
   const translation = row
     ? pickTranslation(row.translations, locale)
