@@ -1958,6 +1958,14 @@
     opacity: 1;
   }
 
+  /* The words sit on a clear panel of the sheet, so the cut's hatching never runs behind text. */
+  .o-stage-text {
+    position: relative;
+    margin-inline: -8px;
+    padding: 8px;
+    background: var(--o-paper);
+  }
+
   .o-stage-icon {
     display: block;
     width: 64px;

@@ -51,16 +51,18 @@ const tag = m.home_section_cut({}, options);
       {content.stages.map((stage, index) => (
         <li class="o-stage" data-stage={index}>
           <StageIcon index={index} />
-          <p class="o-stage-name">
-            <span>{stage.name}</span>
-            <i aria-hidden="true">·</i>
-            <span>{stage.timing}</span>
-            <span class="o-stage-time">
-              <span data-timing={index}>—</span> ms
-            </span>
-          </p>
-          <h3 class="o-h3">{stage.title}</h3>
-          <p>{stage.text}</p>
+          <div class="o-stage-text">
+            <p class="o-stage-name">
+              <span>{stage.name}</span>
+              <i aria-hidden="true">·</i>
+              <span>{stage.timing}</span>
+              <span class="o-stage-time">
+                <span data-timing={index}>—</span> ms
+              </span>
+            </p>
+            <h3 class="o-h3">{stage.title}</h3>
+            <p>{stage.text}</p>
+          </div>
         </li>
       ))}
     </ol>

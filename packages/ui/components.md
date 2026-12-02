@@ -104,7 +104,7 @@ A callout bubble (section number over the sheet number), a rule and a tag (`o-sh
 
 ## Section A–A, schedule and notes
 
-- **Section A–A** (`o-cut`): the request's stages as a section through the stack, each with a drawn icon, the stage and its reading from this page load (`performance` entries, so the cached HTML is the same for everyone). With motion a cutting plane follows the scroll, hatches each stage it reaches and counts its reading up; once it reaches the last stage, a request keeps travelling down the chain (`o-travel`, a quiet 7 s loop).
+- **Section A–A** (`o-cut`): the request's stages as a section through the stack, each with a drawn icon, the stage and its reading from this page load (`performance` entries, so the cached HTML is the same for everyone). With motion a cutting plane follows the scroll, hatches each stage it reaches and counts its reading up; once it reaches the last stage, a request keeps travelling down the chain (`o-travel`, a quiet 7 s loop). A stage the plane has passed is hatched as cut material, and its words sit on a clear panel of the sheet (`o-stage-text`), so no hatching runs behind text.
 - **Schedule** (`o-qty`): quantities in a table, counted up when they arrive. **General notes** (`o-notes`): numbered notes in two columns.
 
 ## Drawing index
