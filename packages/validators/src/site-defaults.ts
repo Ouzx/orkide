@@ -24,6 +24,11 @@ export const siteDefaults: Record<Locale, SiteContent> = {
           title: "Run",
         },
         {
+          command: "pnpm derive",
+          text: "Name your Workers and create their D1, R2 and queues; it lists what is left to do.",
+          title: "Set up",
+        },
+        {
           command: "pnpm --filter @orkide/ui tokens",
           text: "Edit the tokens, fonts and brand drawing; the pages stay as they are.",
           title: "Reskin",
@@ -133,7 +138,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "Decisions in the ADR log",
           unit: "",
-          value: "39",
+          value: "47",
         },
         {
           label: "Framework code on reading pages",
@@ -196,6 +201,11 @@ export const siteDefaults: Record<Locale, SiteContent> = {
           command: "pnpm install && pnpm dev",
           text: "İki Worker da yerelde Miniflare üzerinde; D1, R2 ve kuyruklarla birlikte çalışır.",
           title: "Çalıştır",
+        },
+        {
+          command: "pnpm derive",
+          text: "Worker’larına ad ver, D1, R2 ve kuyruklarını oluştur; geriye kalanları listeler.",
+          title: "Kur",
         },
         {
           command: "pnpm --filter @orkide/ui tokens",
@@ -303,7 +313,7 @@ export const siteDefaults: Record<Locale, SiteContent> = {
         {
           label: "ADR kaydındaki karar",
           unit: "",
-          value: "39",
+          value: "47",
         },
         {
           label: "Okuma sayfalarında framework kodu",
