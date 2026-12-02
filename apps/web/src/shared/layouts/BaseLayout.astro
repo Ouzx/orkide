@@ -12,6 +12,7 @@ import SiteHeader from "@/shared/components/SiteHeader.astro";
 import { languageTag } from "@/shared/lib/i18n.ts";
 import Seo from "@/shared/seo/Seo.astro";
 import type { Props as SeoProps } from "@/shared/seo/Seo.astro";
+import { scaleUp } from "@/shared/site.ts";
 import ThemeScript from "@/shared/theme/ThemeScript.astro";
 
 type Props = SeoProps & {
@@ -31,6 +32,7 @@ const name = sheetName ?? seo.title;
   lang={languageTag[locale]}
   dir={getTextDirection(locale)}
   data-locale={locale}
+  class:list={[{ "o-scale": scaleUp }]}
 >
   <head>
     <meta charset="utf-8" />

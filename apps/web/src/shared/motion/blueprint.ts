@@ -9,7 +9,7 @@ import {
 } from "@orkide/ui/motion/motion";
 
 import { cloud } from "./cloud.ts";
-import { onFrame, pointer } from "./frame.ts";
+import { onFrame, pointer, view } from "./frame.ts";
 
 /**
  * The site-wide motion of the Blueprint, loaded after first paint when motion is allowed. At rest
@@ -248,9 +248,10 @@ if (
       return;
     }
     const { x, y } = pointer;
-    crosshair.style.transform = `translate(${x}px, ${y}px)`;
-    markX.style.transform = `translateX(${x}px)`;
-    markY.style.transform = `translateY(${y}px)`;
+    const { zoom } = view;
+    crosshair.style.transform = `translate(${x / zoom}px, ${y / zoom}px)`;
+    markX.style.transform = `translateX(${x / zoom}px)`;
+    markY.style.transform = `translateY(${y / zoom}px)`;
     crosshair.toggleAttribute("data-hot", hot !== undefined);
 
     const ruler = zones.getBoundingClientRect();
@@ -270,9 +271,13 @@ if (
     }
     const [mmX, mmY] = xy;
     if (mmX && mmY) {
-      mmX.textContent = (Math.max(0, x - ruler.left) * cad.mmPerPx).toFixed(1);
+      mmX.textContent = (
+        (Math.max(0, x - ruler.left) / zoom) *
+        cad.mmPerPx
+      ).toFixed(1);
       mmY.textContent = (
-        Math.max(0, y - ruler.bottom + scrollY) * cad.mmPerPx
+        (Math.max(0, y - ruler.bottom + scrollY) / zoom) *
+        cad.mmPerPx
       ).toFixed(1);
     }
 
@@ -307,7 +312,7 @@ if (
       const [targetX, targetY, grip] = best;
       snapX += (targetX - snapX) * springs.snap.lerp;
       snapY += (targetY - snapY) * springs.snap.lerp;
-      osnap.style.transform = `translate(${snapX}px, ${snapY}px)`;
+      osnap.style.transform = `translate(${snapX / zoom}px, ${snapY / zoom}px)`;
       if (grip !== kind) {
         kind = grip;
         osnap.dataset.kind = kind;

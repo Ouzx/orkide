@@ -63,9 +63,11 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-044 · ① Draft preview through a signed, short-lived token → apps/api/src/shared/preview.ts#verifyPreview
 ├── Open source, 2026-12-02
 │   └── ADR-045 · MIT, and a setup script for deriving without the workspace → scripts/derive.ts
-└── Search and link previews, 2026-12-02
-    ├── ADR-046 · ① Search with D1's FTS5, kept by triggers, cached per query → packages/db/migrations/20261202015933_search/migration.sql
-    └── ADR-047 · ① Link previews drawn by the Images binding in a queue job → apps/api/src/modules/preview/preview.card.ts#drawCard
+├── Search and link previews, 2026-12-02
+│   ├── ADR-046 · ① Search with D1's FTS5, kept by triggers, cached per query → packages/db/migrations/20261202015933_search/migration.sql
+│   └── ADR-047 · ① Link previews drawn by the Images binding in a queue job → apps/api/src/modules/preview/preview.card.ts#drawCard
+└── Big screens, 2026-12-02
+    └── ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site → apps/web/src/shared/site.ts#scaleUp
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -352,3 +354,10 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** pages shared fixed section artwork. A card per post and project must not slow saving, and the account is on the Workers Free plan: 10 ms of CPU per invocation, queue consumers included. Satori with resvg-wasm (or any WebAssembly rasterizer) would add megabytes to the API Worker and needs far more than 10 ms to draw 1200×630; the 64 MiB size limit allows it, the CPU limit does not. Browser Rendering costs ten minutes a day on the Free plan. The Images binding, already bound for media variants, draws image overlays and, since September 2026, text in a given font.
 - **Decision:** a `preview.render` job draws the card of each translation of a published document with the Images binding: the work happens in Cloudflare's image service and the Worker only waits, so no renderer is bundled (the API Worker grew from 6405.99 KiB to 6427.75 KiB uncompressed, 1446.71 to 1453.57 KiB gzip). The card is data (a base image and text or image layers) returned by one file, `preview.card.ts`, which a product replaces; its fonts and base are the site's own files, fetched by URL. The PNG is stored in R2 under `media/`, named by the SHA-256 of its bytes like an upload, and served by the media route; a `link_preview` row per translation records it with the digest of the card's data, so an unchanged card is never drawn again. Saves queue the job; the cron queues what is missing, which is also the backfill.
 - **Consequences:** Miniflare's Images binding draws no layers, so a local card is the blank base; the real lettering is seen only after deploy. Positions are set in pixels and titles wrap by approximate glyph widths. The web Worker's page cache shows a new card within five minutes, as after the cron. Superseded cards stay in R2, unlinked.
+
+## ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site
+
+- **Context:** on a 27-inch 2K screen the sheet reads small: the skin is drawn in pixels for 1440px and only gets wider past it. treefy's site solved the same thing by setting every length in rem and growing the root font size with the window (`clamp(1rem, 0.4857rem + 0.5714vw, 1.6rem)`: 1 at 1440px, 1.4 at 2560px, at most 1.6). Orkide's skin has about 700 pixel lengths, so a root font size would grow the type and leave the frame, rules and spacing behind. Products derived from Orkide have their own skins and must not change when they merge.
+- **Decision:** the same curve, applied with CSS `zoom` on the root, which scales pixel lengths as the browser's own zoom does: `html.o-scale` takes `1 + (width − 1440) / 2800` in steps of 160px from 1600px (`zoom` takes no viewport units), up to 1.6 (`globals.css`). The class is set by `BaseLayout` from one switch, `scaleUp` in `apps/web/src/shared/site.ts`, which is true only when the site's origin is `https://orkide.ouzx.me`; a product sets it to `true` to opt in. Scripts that place an element at the pointer divide by the root's zoom (`view.zoom` in `shared/motion/frame.ts`), since pointer and box coordinates are in screen pixels and CSS lengths are not. The admin keeps its own size: its popovers position themselves from box coordinates.
+- **Consequences:** a product that merges gets the CSS and the switch, off. Media queries still read the real width, so a zoomed 2560px window lays out as a 1828px one with its 2560px rules. Firefox supports `zoom` from version 126; older browsers show the page at its normal size.
+

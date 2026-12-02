@@ -48,6 +48,17 @@ export const onScroll = (paint: () => void): void => {
   paint();
 };
 
+/**
+ * The root's CSS `zoom` (1 unless `html.o-scale` grows the page). Pointer and box coordinates are
+ * in screen pixels, CSS lengths in the page's own: divide by it to place an element at a pointer.
+ */
+export const view = { zoom: 1 };
+const readZoom = () => {
+  view.zoom = Number(getComputedStyle(document.documentElement).zoom) || 1;
+};
+readZoom();
+addEventListener("resize", readZoom, { passive: true });
+
 /** The mouse pointer, in viewport pixels, and when it last moved (touch is ignored). */
 export const pointer = { at: 0, mouse: false, x: 0, y: 0 };
 

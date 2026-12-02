@@ -32,6 +32,7 @@ Blueprint design system: every page is a sheet of a drawing set, and the look is
 │   ├── Print change → a lamp sweeps across the sheet and exposes the other print → packages/ui/src/styles/motion.css
 │   ├── Page changes → cross-document View Transitions, the frame and status line stay put → packages/ui/src/styles/motion.css
 │   └── Reduced motion → the system setting and the footer switch give the resting state → apps/web/src/shared/motion/motion.ts#motionAllowed
+├── Big screens → opt-in: past 1440px the sheet grows with the window, 1.4 times at 2560px (`html.o-scale`, ADR-048); one switch turns it on → apps/web/src/shared/site.ts#scaleUp
 ├── Contrast → WCAG 2.2 ratios computed from the tokens, a table written between markers → packages/ui/scripts/tokens.ts
 └── Replacing the skin
     ├── 1. Tokens → edit `tokens.json` and run the token script, keeping the names → packages/ui/src/tokens/tokens.json
@@ -115,6 +116,10 @@ Headings take `text-wrap: balance`, paragraphs `text-wrap: pretty`. Running text
 - **Print change:** a lamp sweeps across the sheet and exposes the other print behind it (View Transition + `o-expose`).
 - **Page changes:** cross-document View Transitions: the old sheet slides out of the drawer, the new one slides in, while the frame and status line stay put.
 - **Reduced motion:** the system setting and the footer switch (`html.calm`, `motionAllowed()`) give the resting state. The motion layer (`shared/motion/blueprint.ts`, the drawing's motion) doesn't load and every animation finishes at once with no delay, so the drawing is complete on the first frame; buttons and links answer hover and press with a colour change (`--o-reduced-feedback`); page changes cross-fade (`--o-reduced-crossfade`, `o-fade`). `motion.ts` exports the same values as `reduced`.
+
+## Big screens
+
+The skin is drawn for 1440px. Past it, a page can grow with the window as a browser zoomed in would: `html.o-scale` sets the root's `zoom` to `1 + (width − 1440) / 2800`, in steps of 160px from 1600px, so 1.4 at 2560px and at most 1.6 (`globals.css`), the curve treefy's site gives its root font size. It is off unless `scaleUp` in `apps/web/src/shared/site.ts` is true, which it is only on Orkide's own origin. **To turn it on in a product,** set `export const scaleUp = true;` there (or compare against the product's own origin, as Orkide does). The admin is not scaled. A script that puts an element where the pointer is divides the pointer's coordinates by `view.zoom` (`apps/web/src/shared/motion/frame.ts`): pointer and box coordinates are screen pixels, CSS lengths are not.
 
 ## Contrast
 

@@ -1,7 +1,7 @@
 import { axo } from "@orkide/ui/effects/axo";
 import { springs } from "@orkide/ui/motion/motion";
 
-import { onFrame, onScroll } from "@/shared/motion/frame.ts";
+import { onFrame, onScroll, view } from "@/shared/motion/frame.ts";
 import { afterFirstPaint, motionAllowed } from "@/shared/motion/motion.ts";
 
 import { draw, VIEW } from "./axo.ts";
@@ -239,7 +239,8 @@ if (box && svg && layer) {
   });
   svg.addEventListener("pointermove", (event) => {
     if (drag) {
-      const scale = viewScale();
+      // Pointer deltas are in screen pixels; the view's scale is per page pixel.
+      const scale = viewScale() / view.zoom;
       azimuth = clamp(
         drag.azimuth + (event.clientX - drag.x) * scale * camera.dragAzimuth,
         camera.azimuthRange
@@ -257,8 +258,8 @@ if (box && svg && layer) {
     if (event.pointerType === "mouse") {
       const bounds = box.getBoundingClientRect();
       light(partAt(event.target), {
-        x: event.clientX - bounds.left,
-        y: event.clientY - bounds.top,
+        x: (event.clientX - bounds.left) / view.zoom,
+        y: (event.clientY - bounds.top) / view.zoom,
       });
     }
   });
