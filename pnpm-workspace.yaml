@@ -51,6 +51,7 @@ catalog:
   drizzle-orm: 1.0.0-rc.4
   feed: ^6.0.0
   file-type: ^22.1.1
+  highlight.js: ^11.12.0
   hono: ^4.13.12
   knip: ^6.39.0
   lefthook: ^2.1.15

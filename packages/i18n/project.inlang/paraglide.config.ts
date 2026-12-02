@@ -56,6 +56,13 @@ export default defineConfig({
     },
     {
       localized: [
+        ["en", "/en/privacy"],
+        ["tr", "/tr/gizlilik"],
+      ],
+      pattern: "/privacy",
+    },
+    {
+      localized: [
         ["en", "/en/:path(.*)?"],
         ["tr", "/tr/:path(.*)?"],
       ],

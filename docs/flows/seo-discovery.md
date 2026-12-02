@@ -40,4 +40,4 @@ The Markdown response sends the canonical HTML URL in a `Link` header, `Vary: Ac
 
 ## Sitemap
 
-Static pages are the home, blog, portfolio and contact; categories and tags are listed too, grouped by id so each URL lists its siblings.
+Static pages are the home, blog, portfolio, contact and privacy; categories and tags are listed too, grouped by id so each URL lists its siblings.

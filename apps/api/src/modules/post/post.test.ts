@@ -285,3 +285,89 @@ describe("posts", () => {
     expect(second.nextCursor).toBeNull();
   });
 });
+
+/** Creates a project as the owner, in English only, and returns its id. */
+const createProject = async (cookie: string, status: string) => {
+  const response = await jsonRequest(
+    "/api/admin/projects",
+    "POST",
+    {
+      status,
+      translations: [
+        {
+          content: paragraph("A project."),
+          locale: "en",
+          slug: `plant-${status}`,
+          summary: "What it does.",
+          title: `Plant (${status})`,
+        },
+      ],
+    },
+    { cookie }
+  );
+  const { id } = await response.json<{ id: string }>();
+  return id;
+};
+
+/** Creates the sample post about `projectId` and returns its id. */
+const createPostAbout = async (cookie: string, projectId: string) => {
+  const response = await jsonRequest(
+    "/api/admin/posts",
+    "POST",
+    postInput({ projectId }),
+    { cookie }
+  );
+  return response.json<{ id: string; projectId: string | null }>();
+};
+
+describe("a post about a project", () => {
+  it("carries the project's card and is listed under the project", async () => {
+    const { cookie } = await signInAs("owner");
+    const project = await createProject(cookie, "published");
+    await createPostAbout(cookie, project);
+
+    const detail = await request("/api/posts/hello-edge?locale=en");
+    const about = await fetchPage(
+      "/api/posts?locale=en&project=plant-published"
+    );
+    // The project is not translated into Turkish, so the Turkish post shows none.
+    const inTurkish = await getJson<{ project: unknown }>(
+      "/api/posts/merhaba-uc?locale=tr"
+    );
+
+    expect(inTurkish.project).toBeNull();
+    expect(detail.headers.get("cache-tag")).toBe("posts,projects");
+    await expect(detail.json()).resolves.toMatchObject({
+      project: {
+        cover: null,
+        slug: "plant-published",
+        summary: "What it does.",
+        title: "Plant (published)",
+      },
+    });
+    expect(about.items.map((item) => item.slug)).toStrictEqual(["hello-edge"]);
+  });
+
+  it("hides a project readers cannot see, and loses it when it is deleted", async () => {
+    const { cookie } = await signInAs("owner");
+    const project = await createProject(cookie, "draft");
+    const { id, projectId } = await createPostAbout(cookie, project);
+
+    const onDraft = await getJson<{ project: unknown }>(
+      "/api/posts/hello-edge?locale=en"
+    );
+    const listed = await fetchPage("/api/posts?locale=en&project=plant-draft");
+    await request(`/api/admin/projects/${project}`, {
+      headers: { cookie, origin: ORIGIN },
+      method: "DELETE",
+    });
+    const record = await request(`/api/admin/posts/${id}`, {
+      headers: { cookie },
+    });
+
+    expect(projectId).toBe(project);
+    expect(onDraft.project).toBeNull();
+    expect(listed.items).toStrictEqual([]);
+    await expect(record.json()).resolves.toMatchObject({ projectId: null });
+  });
+});

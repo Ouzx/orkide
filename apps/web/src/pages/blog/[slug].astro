@@ -4,6 +4,7 @@ import { localizeHref } from "@orkide/i18n/runtime";
 import { Paperclip } from "lucide-react";
 
 import { getPost } from "@/modules/blog/blog.data.ts";
+import PlateArt from "@/modules/portfolio/PlateArt.astro";
 import DocumentArticle from "@/shared/components/DocumentArticle.astro";
 import { cachePage } from "@/shared/lib/cache.ts";
 import { asVisitor } from "@/shared/lib/forward.ts";
@@ -26,7 +27,8 @@ if (!post) {
 }
 
 const path = localizeHref(`/blog/${post.slug}`, options);
-cachePage(Astro, "posts");
+// The page shows the project the post is about, so a project write purges it too.
+cachePage(Astro, "posts", "projects");
 // `<url>.md` and `Accept: text/markdown` (rewritten by the middleware) get the Markdown variant.
 if (markdown) {
   return markdownResponse(post, absoluteUrl(path));
@@ -89,6 +91,18 @@ Astro.response.headers.set("vary", "accept");
         </li>
       )}
   </Fragment>
+  {post.project && (
+    <section slot="aside" class="o-docref" aria-labelledby="post-project">
+      <h2 id="post-project" class="o-label mt-0 mb-2.5">
+        {m.blog_project({}, options)}
+      </h2>
+      <a href={localizeHref(`/portfolio/${post.project.slug}`, options)}>
+        <PlateArt seed={post.project.slug} />
+        <b>{post.project.title}</b>
+        <span>{post.project.summary}</span>
+      </a>
+    </section>
+  )}
   {post.attachments.length > 0 && (
     <section slot="after" aria-labelledby="attachments" class="mt-14">
       <h2 id="attachments" class="o-label m-0">

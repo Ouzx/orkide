@@ -32,7 +32,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
   const canSave = can({ post: [post ? "update" : "create"] });
   const navigate = useNavigate();
   const { data: taxonomy } = useSuspenseQuery(queries.taxonomy());
+  const { data: projects } = useSuspenseQuery(queries.projects());
   const [categoryId, setCategoryId] = useState(post?.categoryId ?? null);
+  const [projectId, setProjectId] = useState(post?.projectId ?? null);
   const [issues, setIssues] = useState<FieldIssues>(new Map());
 
   const save = useMutation({
@@ -72,31 +74,54 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
         save.mutate({
           ...draft,
           categoryId,
+          projectId,
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
       }
       sidebar={
-        <div className="space-y-1.5">
-          <Label htmlFor="post-category">
-            {m.admin_field_category({}, options)}
-          </Label>
-          <select
-            id="post-category"
-            value={categoryId ?? ""}
-            onChange={(event) =>
-              setCategoryId(event.currentTarget.value || null)
-            }
-            className="o-input"
-          >
-            <option value="">{m.admin_none({}, options)}</option>
-            {taxonomy.categories.map((category) => (
-              <option key={category.id} value={category.id}>
-                {named(category.translations)}
-              </option>
-            ))}
-          </select>
-        </div>
+        <>
+          <div className="space-y-1.5">
+            <Label htmlFor="post-category">
+              {m.admin_field_category({}, options)}
+            </Label>
+            <select
+              id="post-category"
+              value={categoryId ?? ""}
+              onChange={(event) =>
+                setCategoryId(event.currentTarget.value || null)
+              }
+              className="o-input"
+            >
+              <option value="">{m.admin_none({}, options)}</option>
+              {taxonomy.categories.map((category) => (
+                <option key={category.id} value={category.id}>
+                  {named(category.translations)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="post-project">
+              {m.admin_field_project({}, options)}
+            </Label>
+            <select
+              id="post-project"
+              value={projectId ?? ""}
+              onChange={(event) =>
+                setProjectId(event.currentTarget.value || null)
+              }
+              className="o-input"
+            >
+              <option value="">{m.admin_none({}, options)}</option>
+              {projects.map((project) => (
+                <option key={project.id} value={project.id}>
+                  {translationFor(project.translations, locale)?.title}
+                </option>
+              ))}
+            </select>
+          </div>
+        </>
       }
     />
   );

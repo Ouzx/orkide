@@ -2,6 +2,9 @@
 import { m } from "@orkide/i18n/messages";
 import { localizeHref } from "@orkide/i18n/runtime";
 
+import { listPosts } from "@/modules/blog/blog.data.ts";
+import IndexHead from "@/modules/blog/IndexHead.astro";
+import PostEntry from "@/modules/blog/PostEntry.astro";
 import { getProject } from "@/modules/portfolio/portfolio.data.ts";
 import DocumentArticle from "@/shared/components/DocumentArticle.astro";
 import { cachePage } from "@/shared/lib/cache.ts";
@@ -15,17 +18,23 @@ import { absoluteUrl } from "@/shared/site.ts";
 const { locale } = Astro.locals;
 const options = { locale };
 const { slug, markdown } = parseDocumentParam(Astro.params.slug);
-const project = await getProject(slug, locale, asVisitor(Astro.request));
+const visitor = asVisitor(Astro.request);
+const project = await getProject(slug, locale, visitor);
 if (!project) {
   return notFound(Astro, locale);
 }
 
 const path = localizeHref(`/portfolio/${project.slug}`, options);
-cachePage(Astro, "projects");
+// The page ends with the posts about the project, so a post write purges it too.
+cachePage(Astro, "projects", "posts");
 // `<url>.md` and `Accept: text/markdown` (rewritten by the middleware) get the Markdown variant.
 if (markdown) {
   return markdownResponse(project, absoluteUrl(path));
 }
+const posts = await listPosts(
+  { limit: 50, locale, project: project.slug },
+  visitor
+);
 const portfolioPath = localizeHref("/portfolio", options);
 const year = new Intl.DateTimeFormat(languageTag[locale], {
   month: "short",
@@ -96,5 +105,18 @@ Astro.response.headers.set("vary", "accept");
         </a>
       )}
     </div>
+  )}
+  {posts.items.length > 0 && (
+    <section slot="after" aria-labelledby="project-writing" class="mt-14">
+      <h2 id="project-writing" class="o-label m-0 mb-4">
+        {m.portfolio_writing({}, options)}
+      </h2>
+      <IndexHead />
+      <ol class="o-index">
+        {posts.items.map((post) => (
+          <PostEntry post={post} headingLevel={3} />
+        ))}
+      </ol>
+    </section>
   )}
 </DocumentArticle>

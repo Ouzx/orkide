@@ -50,7 +50,8 @@ const list = createRoute({
 
 const read = createRoute({
   method: "get",
-  middleware: [shareable("posts")] as const,
+  // The post shows the project it is about, so a project write purges it too.
+  middleware: [shareable("posts", "projects")] as const,
   path: "/posts/{slug}",
   request: { params: slugParams, query: localeQuery },
   responses: { 200: json(PostDetail, "The post"), ...problems(404) },

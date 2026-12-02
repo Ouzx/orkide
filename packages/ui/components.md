@@ -22,7 +22,7 @@ Components of the Blueprint skin: every part of the kit with its classes, varian
 ├── Title block (footer) → the wordmark, link groups, cells and the revision table → apps/web/src/shared/components/SiteFooter.astro
 ├── Inner pages
 │   ├── Page head → crumbs, the drawing-number block and the title → apps/web/src/shared/components/PageHeader.astro
-│   ├── Detail sheet → a key plan, the body, a scale bar and the pager → apps/web/src/shared/components/DocumentArticle.astro
+│   ├── Detail sheet → a side column (key plan, a referenced plate), the body, a scale bar and the pager → apps/web/src/shared/components/DocumentArticle.astro
 │   ├── Empty and error sheets → a NOT ISSUED or VOID stamp → apps/web/src/shared/components/ErrorPanel.astro, apps/web/src/shared/components/EmptyState.astro
 │   └── Load sequence → every sheet's header arrives as the page loads, in CSS
 ├── Page changes → cross-document view transitions, directed by the pre-paint head script → packages/ui/src/styles/motion.css, apps/web/src/shared/theme/theme-script.ts
@@ -135,7 +135,7 @@ The sheet's title block (`o-tb`): the wordmark, link groups, a block of cells (`
 ## Inner pages
 
 - **Page head** (`o-pagehead`): crumbs (`o-crumbs`), the drawing-number block (`o-dwg`: drawing, title, revision) and the title.
-- **Detail sheet** (`o-docgrid`): a key plan of the sections (`o-keyplan`, sticky, the current one marked), the body (`prose-orkide`: numbered h2 bubbles, dimension-line links, redline blockquotes), a scale bar for reading progress (`o-scalebar`) and the pager.
+- **Detail sheet** (`o-docgrid`): a side column (`o-docside`) holding what the page adds, such as the project a post is about as a small plate (`o-docref`: its drawing, title and summary, lifting like a plate on hover), then a key plan of the sections (`o-keyplan`, sticky, the current one marked); the body (`prose-orkide`: numbered h2 bubbles, dimension-line links, redline blockquotes, code highlighted as `hljs-*` classes in redline, the print's green and amber); a scale bar for reading progress (`o-scalebar`) and the pager. Below 1080 px the side column runs above the body and the key plan hides.
 - **Empty and error sheets:** a NOT ISSUED stamp (`o-empty`), a VOID stamp on X-404 and X-500 that lands as the page loads.
 - **Load sequence:** every sheet's header arrives as the page loads, in CSS so it starts with the first paint and hides nothing (transforms only): crumbs, the drawing block's cells, then the title (its accent's rule drawn) and the lead.
 
