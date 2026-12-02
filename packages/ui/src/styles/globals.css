@@ -613,9 +613,10 @@
     outline-offset: 2px;
   }
 
-  /* Footnotes are numbered in the editor as they will be on the page. */
+  /* Footnotes are numbered in the editor as they will be on the page. The editor is also
+     .prose-orkide, so its section counter is reset here too, or this rule would replace it. */
   .tiptap {
-    counter-reset: o-footnote;
+    counter-reset: o-h2 o-footnote;
   }
 
   .tiptap sup[data-footnote] {
