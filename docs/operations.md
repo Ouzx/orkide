@@ -20,6 +20,7 @@ Operations: how Orkide runs in production, what is still set up by hand, and the
 │   ├── ① Remote migrations → the API's Workers Builds command runs them before every deploy; a manual `deploy` does not ← see [[docs/flows/database]] → apps/api/package.json
 │   ├── ① Secrets → `wrangler secret put <NAME>` inside `apps/api`, never in git → apps/api/.dev.vars.example
 │   ├── Turborepo Remote Cache in CI → the repo secret `TURBO_TOKEN` and the variable `TURBO_TEAM` → .github/workflows/ci.yml
+│   ├── ① Save-time CPU → a save renders every translation (highlighting, Markdown); on Workers Free (10 ms per request) the first save in a fresh isolate may exceed it; check with `wrangler tail` after a deploy → packages/content/src/render.ts#renderDocument
 │   ├── Re-rendering stored bodies → after a renderer change, derive every post's and project's HTML again from its JSON ← see [[docs/flows/rich-text]] → apps/api/scripts/rerender-documents.ts
 │   ├── Content in and out as Markdown → `pnpm content:import <dir>` and `pnpm content:export <dir>`, local unless `--remote` (ADR-042) → apps/api/scripts/content.ts
 │   │   ├── The format → one file per translation: front matter, then the body as Markdown
@@ -71,6 +72,21 @@ A refusal is always the same "Setup is not available". Check, in order: the secr
 - Remote migrations: `pnpm --filter @orkide/api db:migrate:remote`. The API's build command in the Workers Builds dashboard runs it before every deploy (ADR-020); `package.json`'s `build` and `deploy` don't, so run it first before a manual deploy.
 - Secrets: `wrangler secret put <NAME>` inside `apps/api`; values never go in git. Required: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `ANALYTICS_API_TOKEN`. Optional: `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (GitHub sign-in), and `SETUP_TOKEN` only for the first sign-in.
 - Turborepo Remote Cache in CI: set repo secret `TURBO_TOKEN` and variable `TURBO_TEAM`.
+
+## Save-time CPU
+
+A save renders each translation on the request (`renderDocument`: the HTML with highlight.js, the Markdown with `@tiptap/markdown`). Measured 2026-12-02 in Node 24 on one efficiency core of the development laptop (i9-13900HX), for the sample post in two languages with four more code blocks (TypeScript, Bash, JSON, SQL; 2.8 kB of Markdown in English), five fresh processes each:
+
+| | Before | With the schema kept |
+| --- | --- | --- |
+| First render in a fresh process (English) | 40–48 ms | 44–54 ms |
+| Then the Turkish one | 6.8–7.7 ms | 5.2–6.3 ms |
+| Both, warm (median of 60) | 6.5–7.9 ms | 5.2–6.9 ms |
+| Both, warm (90th percentile) | 10.8–12.2 ms | 9.4–11.5 ms |
+
+The first render pays for compiling code once: a post without code took 13 ms, and the first TypeScript block 15 ms more (its grammar is compiled on first use; Bash and JSON cost about 1.3 ms). Keeping the ProseMirror schema between renders (`renderDocument` used to rebuild it per document) took about a fifth off the warm cost and nothing off the first. The edge's cores and V8 inside workerd are not this laptop, so these are an estimate: on Workers Free (10 ms of CPU per request) a warm two-language save of a code-heavy post sits near the limit, and the first save after an isolate starts likely exceeds it (error 1102, the save fails and can be repeated). Workers Paid (30 s by default) removes the question.
+
+After a deploy, measure it on the edge: from `apps/api`, run `pnpm exec wrangler tail --format json --method PUT --method POST`, save a two-language post with code in the admin, and read the `PUT /api/admin/posts/<id>` event: its `outcome` (`exceededCpu` is the limit) and its `cpuTime`. The same request's CPU time is in the dashboard too (the API Worker, Observability, its invocation), since observability is on. Save it twice: the first save in a while shows the cold cost, the second the warm one. Record the numbers in `docs/analysis.md`.
 
 ## Re-rendering stored bodies
 

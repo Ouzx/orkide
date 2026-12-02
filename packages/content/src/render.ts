@@ -1,6 +1,8 @@
 import type { RichTextDocument, RichTextNode } from "@orkide/db/rich-text";
+import { getSchema } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
-import type { Node } from "@tiptap/pm/model";
+import { Node } from "@tiptap/pm/model";
+import type { Schema } from "@tiptap/pm/model";
 import {
   renderToHTMLString,
   serializeAttrsToHTMLString,
@@ -62,6 +64,12 @@ const cell =
     })}>${serializeChildrenToHTMLString(children)}</${tag}>`;
 
 /**
+ * The ProseMirror schema of the extension set, built on the first render and kept: the static
+ * renderer would otherwise build it again for every document (see docs/operations.md, CPU).
+ */
+let schema: Schema | undefined;
+
+/**
  * Derives every stored representation of a document from its Tiptap JSON source of truth.
  * Pure and DOM-free: runs in Workers, Node and browsers alike.
  */
@@ -70,8 +78,9 @@ export const renderDocument = (
 ): RenderedDocument => {
   // Footnotes are numbered in reading order and listed after the body.
   const notes: string[] = [];
+  schema ??= getSchema(contentExtensions);
   const body = renderToHTMLString({
-    content: document,
+    content: Node.fromJSON(schema, document),
     extensions: contentExtensions,
     options: {
       nodeMapping: {
