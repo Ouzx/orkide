@@ -5,6 +5,7 @@ Analysis log: accessibility and performance runs on request, newest first, each 
 ├── How to run
 │   ├── Accessibility → `pnpm test:a11y`: axe at four widths, in both prints → apps/web/e2e/accessibility.test.ts
 │   └── Performance → `pnpm lighthouse`: Lighthouse CI against the local build → apps/web/lighthouserc.json
+├── 2026-12-02 · Lighthouse before shipping wt/platform and wt/home-content
 ├── 2026-10-20 · The Blueprint redesign (ADR-032)
 ├── 2026-10-18 · Spec-font preloads scoped to the blog listings
 ├── 2026-10-18 · After the two fixes from the entry below
@@ -22,6 +23,25 @@ How to run (after `pnpm build` and `pnpm e2e:prepare`):
 - `pnpm lighthouse`: Lighthouse CI, default mobile profile, 3 runs per URL against `scripts/preview-stack.ts`; `apps/web/lighthouserc.json` holds the reference thresholds (ADR-024).
 
 Blind spot of both: they run in headless Chromium and never move the pointer, so tilt, typing and other motion is measured only as it starts. Check frame rates in headless Firefox too (software compositing, like many Linux browsers).
+
+## 2026-12-02 · Lighthouse before shipping wt/platform and wt/home-content
+
+- **Asked by:** the owner, before shipping.
+- **Code:** `main` at 321fcd1 (the before column) against `wt/platform` at bc9fc32 with `wt/home-content` at 9c8f1d1 merged in a throwaway worktree (the after column). The last Lighthouse run here (2026-10-18) predates the Blueprint redesign, so `main` was run again.
+- **How:** `pnpm lighthouse` in throwaway detached worktrees: production build, e2e fixture data (`pnpm e2e:prepare`), served by `scripts/preview-stack.ts`, Lighthouse CI's default mobile profile (throttled), 3 runs per URL. Not run: axe.
+
+| URL | Performance (3 runs), `main` → branch | Accessibility | Best practices | SEO | Best run, branch |
+| --- | --- | --- | --- | --- | --- |
+| `/en` | 0.83, 0.83, 0.83 → 0.82, 0.83, 0.84 | 1 → 1 | 1 → 1 | 0.92 → 0.92 | FCP 3.2 s, LCP 3.6 s, TBT 0 ms, CLS 0.001 |
+| `/en/blog` | 0.99, 0.89, 0.89 → 0.90, 0.89, 0.89 | 1 → 1 | 0.96 → 0.96 | 0.92 → 0.92 | FCP 2.6 s, LCP 3.0 s, TBT 0 ms, CLS 0 |
+| `/en/blog/edge-first-architecture` | 0.89, 0.89, 0.89 → 0.89, 0.99, 0.90 | 1 → 1 | 0.96 → 0.96 | 0.92 → 0.92 | FCP 2.6 s, LCP 3.2 s typical (1.4 s and 1.8 s in its 0.99 run), TBT 0 ms, CLS 0 |
+
+- **Findings:**
+  1. No regression from the two branches: every category within run-to-run noise. The 0.99 outliers on both sides are runs whose first paint came at 1.4–1.5 s instead of 2.6 s.
+  2. Already on `main`, since the Blueprint redesign: performance is about 0.1 lower than in the 2026-10-18 runs (0.94 / 0.98 / 0.97 then). FCP is 3.2 s on `/en` and 2.6 s on the blog pages, against about 1.3–2.1 s before; LCP is the hero's lead paragraph (`p.o-lead`) on `/en` and the blog listing, the title on the post.
+  3. Already on `main`: best practices 0.96 on the blog pages, from `font-size` (Lighthouse wants 60 % of text at 12 px or more on mobile): `.o-rev table`, `.o-tb-base`, `.o-meta`, `.o-label`, `.o-crumbs` at 11 px and `.o-block dt` at 8.5 px. Legible text rose on the branch (listing 47.6 → 57.3 %, post 48.6 → 51.1 %) but stays under 60 %.
+  4. Unchanged: SEO 0.92 is `robots-txt` rejecting the deliberate `Content-Signal` directive (ADR-024).
+- **Waiting for the owner:** whether to look into the Blueprint skin's first paint (finding 2) and its small type on mobile (finding 3); both change nothing the branches did, and the type would be a visible change.
 
 ## 2026-10-20 · The Blueprint redesign
 
