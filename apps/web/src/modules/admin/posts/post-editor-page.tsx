@@ -34,12 +34,6 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
   const navigate = useNavigate();
   const { data: taxonomy } = useSuspenseQuery(queries.taxonomy());
   const { data: projects } = useSuspenseQuery(queries.projects());
-  const [categoryId, setCategoryId] = useState(post?.categoryId ?? null);
-  const [projectId, setProjectId] = useState(post?.projectId ?? null);
-  const [seriesId, setSeriesId] = useState(post?.seriesId ?? null);
-  const [seriesPosition, setSeriesPosition] = useState(
-    post?.seriesPosition ?? 1
-  );
   const [issues, setIssues] = useState<FieldIssues>(new Map());
 
   const save = useMutation({
@@ -70,23 +64,29 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
 
   return (
     <DocumentForm
-      initial={post ?? newDraft(locale)}
+      draftKey={`post:${post?.id ?? "new"}`}
+      initial={
+        post ?? {
+          ...newDraft(locale),
+          categoryId: null,
+          projectId: null,
+          seriesId: null,
+          seriesPosition: null,
+        }
+      }
       canPublish={can({ post: ["publish"] })}
       canSave={canSave}
       issues={issues}
       saving={save.isPending}
       onSubmit={(draft) =>
-        save.mutate({
+        save.mutateAsync({
           ...draft,
-          categoryId,
-          projectId,
-          seriesId,
-          seriesPosition: seriesId ? seriesPosition : null,
+          seriesPosition: draft.seriesId ? (draft.seriesPosition ?? 1) : null,
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
       }
-      sidebar={
+      renderSidebar={(draft, patch) => (
         <>
           <div className="space-y-1.5">
             <Label htmlFor="post-category">
@@ -94,9 +94,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
             </Label>
             <select
               id="post-category"
-              value={categoryId ?? ""}
+              value={draft.categoryId ?? ""}
               onChange={(event) =>
-                setCategoryId(event.currentTarget.value || null)
+                patch({ categoryId: event.currentTarget.value || null })
               }
               className="o-input"
             >
@@ -114,9 +114,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
             </Label>
             <select
               id="post-project"
-              value={projectId ?? ""}
+              value={draft.projectId ?? ""}
               onChange={(event) =>
-                setProjectId(event.currentTarget.value || null)
+                patch({ projectId: event.currentTarget.value || null })
               }
               className="o-input"
             >
@@ -135,9 +135,9 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
               </Label>
               <select
                 id="post-series"
-                value={seriesId ?? ""}
+                value={draft.seriesId ?? ""}
                 onChange={(event) =>
-                  setSeriesId(event.currentTarget.value || null)
+                  patch({ seriesId: event.currentTarget.value || null })
                 }
                 className="o-input"
               >
@@ -159,16 +159,16 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
                 min={1}
                 max={999}
                 required
-                disabled={!seriesId}
-                value={seriesPosition}
+                disabled={!draft.seriesId}
+                value={draft.seriesPosition ?? 1}
                 onChange={(event) =>
-                  setSeriesPosition(Number(event.currentTarget.value))
+                  patch({ seriesPosition: Number(event.currentTarget.value) })
                 }
               />
             </div>
           </div>
         </>
-      }
+      )}
     />
   );
 };

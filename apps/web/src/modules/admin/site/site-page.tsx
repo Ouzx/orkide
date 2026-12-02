@@ -27,6 +27,7 @@ import { toast } from "sonner";
 import { api, parseResponse, queries } from "../api.ts";
 import { issuesFrom } from "../components/document-form.tsx";
 import type { FieldIssues } from "../components/document-form.tsx";
+import { useKeptDraft } from "../components/kept-draft.tsx";
 import { PageHeader } from "../components/page.tsx";
 import { useAdmin } from "../context.tsx";
 import { SECTION_LABELS } from "./labels.ts";
@@ -40,6 +41,7 @@ type SectionKey = keyof Sections;
 type Entry = Sections[SectionKey];
 
 const NO_ISSUES: FieldIssues = new Map();
+const NO_DRAFTS: Readonly<Record<string, Value>> = {};
 
 /** Asks before dropping the saved text of a section. */
 const ResetSection = ({
@@ -210,6 +212,13 @@ export const SitePage = () => {
   const [section, setSection] = useState<SectionKey>("hero");
   // Unsaved edits per locale and section, kept while the admin moves between sections.
   const [drafts, setDrafts] = useState<Readonly<Record<string, Value>>>({});
+  // Saved sections drop out of `drafts`, so an empty map is the saved state.
+  const kept = useKeptDraft({
+    key: "site",
+    onRestore: setDrafts,
+    saved: NO_DRAFTS,
+    value: drafts,
+  });
   const { data: sections } = useSuspenseQuery(queries.site(locale));
   const keys = Object.keys(sections) as SectionKey[];
   const draftKey = `${locale}:${section}`;
@@ -239,6 +248,7 @@ export const SitePage = () => {
           </ToggleGroup>
         }
       />
+      {kept.ui}
       <div className="grid gap-6 lg:grid-cols-[230px_minmax(0,1fr)]">
         <nav aria-label={m.admin_site_sections({}, options)}>
           <ul className="flex flex-wrap gap-1 lg:block lg:space-y-1">

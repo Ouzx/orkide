@@ -23,11 +23,16 @@ Admin: a private, client-side app at /admin where the owner and editors manage c
 │   ├── Inbox → apps/web/src/modules/admin/inbox/inbox-page.tsx ← see [[docs/flows/contact]]
 │   ├── Stats → apps/web/src/modules/admin/stats/stats-page.tsx ← see [[docs/flows/analytics]]
 │   └── Account → the signed-in user's passkeys, added, listed and removed → apps/web/src/modules/admin/account/account-page.tsx#AccountPage
-├── 6. The editor → one form for a post or a project, with a tab per language ← see [[docs/flows/rich-text]] → apps/web/src/modules/admin/components/document-form.tsx
+├── 6. The editor → one form for a post or a project, owning the whole draft (the page's own fields too), with a tab per language ← see [[docs/flows/rich-text]] → apps/web/src/modules/admin/components/document-form.tsx
 │   ├── Saved → the wire body is inferred from the API's own route types → apps/web/src/modules/admin/posts/post-editor-page.tsx
-│   ├── A post's sidebar → its category and the project it is about, each a select with none by default → apps/web/src/modules/admin/posts/post-editor-page.tsx#PostEditor
+│   ├── A post's sidebar → its category, the project it is about and its series with a part number, each a select with none by default → apps/web/src/modules/admin/posts/post-editor-page.tsx#PostEditor
 │   ├── Field problems → the API's issues keyed by path, shown beside the field → apps/web/src/modules/admin/components/document-form.tsx#issuesFrom
-│   └── The body → the Tiptap editor; inside a code block the toolbar adds a language select → apps/web/src/modules/admin/editor/rich-text-editor.tsx
+│   ├── The body → the Tiptap editor; inside a code block the toolbar adds a language select, inside a table its row and column tools → apps/web/src/modules/admin/editor/rich-text-editor.tsx
+│   └── Unsaved work → never lost: leaving asks first and a copy is kept in this browser until it is saved, then offered back → apps/web/src/modules/admin/components/kept-draft.tsx#useKeptDraft
+│       ├── Leaving → the browser's prompt when the tab closes, a dialog for a link inside the admin; a save that moves a new document to its own URL is not leaving
+│       ├── Kept → `localStorage` under `orkide:draft:<kind>:<id or new>`, written 400 ms after the last change, removed once the draft matches what is saved
+│       ├── Offered → on the next visit, a restore or discard choice with the copy's time; restoring remounts the editors
+│       └── The site's words → the same guard over every unsaved section, kept as one copy → apps/web/src/modules/admin/site/site-page.tsx#SitePage
 └── 7. Shared pieces → page frames, query boundaries and stat tiles
     ├── Frames and boundaries → Suspense with a skeleton, an error boundary with a retry that also resets the query error → apps/web/src/modules/admin/components/page.tsx#QueryBoundary
     ├── Status → apps/web/src/modules/admin/components/status-badge.tsx
