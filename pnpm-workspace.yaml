@@ -32,7 +32,9 @@ catalog:
   "@tanstack/react-router": ^1.170.40
   "@tiptap/core": ^3.31.4
   "@tiptap/extension-image": ^3.31.4
+  "@tiptap/extension-table": ^3.35.1
   "@tiptap/extensions": ^3.31.4
+  "@tiptap/markdown": ^3.35.1
   "@tiptap/pm": ^3.31.4
   "@tiptap/react": ^3.31.4
   "@tiptap/starter-kit": ^3.31.4

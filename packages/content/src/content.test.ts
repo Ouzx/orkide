@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 
-import { CODE_LANGUAGES } from "./extensions.ts";
+import { CODE_LANGUAGES, parseEmbedUrl } from "./extensions.ts";
 import { isHighlightable } from "./highlight.ts";
-import { readingTime, renderDocument } from "./render.ts";
+import {
+  fromMarkdown,
+  readingTime,
+  renderDocument,
+  toMarkdown,
+} from "./render.ts";
 import { slugify } from "./slug.ts";
 
 describe(slugify, () => {
@@ -137,5 +142,183 @@ describe(readingTime, () => {
   it("never reports less than a minute and rounds up", () => {
     expect(readingTime("")).toBe(1);
     expect(readingTime("word ".repeat(221))).toBe(2);
+  });
+});
+
+const paragraph = (text: string) => ({
+  content: [{ text, type: "text" }],
+  type: "paragraph",
+});
+
+describe("blocks", () => {
+  const document = {
+    content: [
+      {
+        content: [
+          { text: "Claim", type: "text" },
+          { attrs: { text: "A <source>" }, type: "footnote" },
+          { attrs: { text: "Another] one" }, type: "footnote" },
+        ],
+        type: "paragraph",
+      },
+      {
+        attrs: { kind: "warning" },
+        content: [paragraph("Careful")],
+        type: "callout",
+      },
+      {
+        content: [
+          { content: [{ text: "More", type: "text" }], type: "detailsSummary" },
+          paragraph("Hidden"),
+        ],
+        type: "details",
+      },
+      {
+        attrs: { provider: "youtube", title: "Talk", videoId: "dQw4w9WgXcQ" },
+        type: "embed",
+      },
+      {
+        content: [
+          {
+            content: [
+              {
+                attrs: { colwidth: [120] },
+                content: [paragraph("Name")],
+                type: "tableHeader",
+              },
+            ],
+            type: "tableRow",
+          },
+          {
+            content: [
+              {
+                attrs: { align: "center" },
+                content: [paragraph("Orkide")],
+                type: "tableCell",
+              },
+            ],
+            type: "tableRow",
+          },
+        ],
+        type: "table",
+      },
+    ],
+    type: "doc" as const,
+  };
+
+  it("numbers footnotes in reading order and lists them at the end", () => {
+    const { html } = renderDocument(document);
+
+    expect(html).toContain(
+      '<sup class="footnote-ref"><a href="#fn-1" id="fnref-1" role="doc-noteref">1</a></sup>'
+    );
+    expect(html).toContain('href="#fn-2"');
+    expect(html).toMatch(
+      /<section class="footnotes" role="doc-endnotes"><ol><li id="fn-1">A &lt;source&gt; <a href="#fnref-1" role="doc-backlink">↩<\/a><\/li>/u
+    );
+  });
+
+  it("renders callouts and details as semantic blocks", () => {
+    const { html } = renderDocument(document);
+
+    expect(html).toContain(
+      '<div class="callout callout-warning" data-callout="warning" role="note"><p>Careful</p></div>'
+    );
+    expect(html).toContain(
+      '<details class="details"><summary>More</summary><p>Hidden</p></details>'
+    );
+  });
+
+  it("renders embeds and tables without inline styles", () => {
+    const { html } = renderDocument(document);
+
+    expect(html).toContain(
+      'src="https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ"'
+    );
+    expect(html).toMatch(/<iframe [^>]*sandbox="allow-scripts /u);
+    expect(html).toContain('title="Talk"');
+    expect(html).toContain(
+      '<div class="table-scroll" tabindex="0"><table><tbody><tr><th><p>Name</p></th></tr><tr><td><p>Orkide</p></td></tr></tbody></table></div>'
+    );
+    expect(html).not.toContain("style=");
+  });
+
+  it("writes each block as Markdown", () => {
+    const { markdown } = renderDocument(document);
+
+    expect(markdown).toContain("Claim^[A <source>]^[Another\\] one]");
+    expect(markdown).toContain("> [!WARNING]\n> Careful");
+    expect(markdown).toContain(
+      "<details>\n<summary>More</summary>\n\nHidden\n\n</details>"
+    );
+    expect(markdown).toContain(
+      "![Talk](https://www.youtube.com/watch?v=dQw4w9WgXcQ)"
+    );
+    expect(markdown).toMatch(/\| Name +\|\n\| :?-+:? \|\n\| Orkide \|/u);
+  });
+
+  it("reads its Markdown back to the same document", () => {
+    const { markdown } = renderDocument(document);
+
+    expect(toMarkdown(fromMarkdown(markdown))).toBe(markdown);
+  });
+
+  it("refuses an embed from another host", () => {
+    expect(() =>
+      renderDocument({
+        content: [{ attrs: { provider: "evil", videoId: "x" }, type: "embed" }],
+        type: "doc",
+      })
+    ).toThrow(/YouTube or Vimeo/u);
+  });
+});
+
+describe(parseEmbedUrl, () => {
+  it.each([
+    ["https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=1", "youtube"],
+    ["https://youtu.be/dQw4w9WgXcQ", "youtube"],
+    ["https://www.youtube.com/shorts/dQw4w9WgXcQ", "youtube"],
+    ["https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ", "youtube"],
+    ["https://vimeo.com/76979871", "vimeo"],
+    ["https://player.vimeo.com/video/76979871", "vimeo"],
+  ])("reads %s", (url, provider) => {
+    expect(parseEmbedUrl(url)?.provider).toBe(provider);
+  });
+
+  it.each([
+    "https://example.com/watch?v=dQw4w9WgXcQ",
+    "https://www.youtube.com/watch?v=short",
+    "https://vimeo.com/channels/staff",
+    // oxlint-disable-next-line no-script-url -- the payload under test.
+    "javascript:alert(1)",
+    "not a url",
+  ])("refuses %s", (url) => {
+    expect(parseEmbedUrl(url)).toBeUndefined();
+  });
+});
+
+describe(fromMarkdown, () => {
+  it("reads a video image as an embed and plain Markdown as blocks", () => {
+    const document = fromMarkdown(
+      "# Title\n\n![Demo](https://vimeo.com/76979871)\n\n![Shot](/api/media/a.png)"
+    );
+
+    expect(document.content.map((node) => node.type)).toStrictEqual([
+      "heading",
+      "embed",
+      "image",
+    ]);
+    expect(document.content[1]?.attrs).toStrictEqual({
+      provider: "vimeo",
+      title: "Demo",
+      videoId: "76979871",
+    });
+  });
+
+  it("gives an empty source one empty paragraph", () => {
+    expect(fromMarkdown("")).toStrictEqual({
+      content: [{ type: "paragraph" }],
+      type: "doc",
+    });
   });
 });

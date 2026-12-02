@@ -51,9 +51,11 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-036 · Orkide's flows as tree docs
 ├── Every doc a tree doc, 2026-11-30
 │   └── ADR-037 · Every doc is a tree doc, converted in place
-└── Code and cross-references, 2026-12-02
-    ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
-    └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+├── Code and cross-references, 2026-12-02
+│   ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
+│   └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+└── The content model, 2026-12-02
+    └── ADR-040 · Tables, callouts, collapsible sections, footnotes and videos, with Markdown both ways → packages/content/src/extensions.ts#contentExtensions
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -291,3 +293,9 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** a post often writes about one of the portfolio's projects, and the two pages could not link to each other except by hand in the body.
 - **Decision:** `post.project_id` is a nullable reference to `project`, set to null when the project is deleted. The post's detail carries the project's card (`project`: slug, title, summary, cover) only when that project is published in the same language. The posts about a project come from the existing list endpoint with `?project=<slug>`, so they share its pagination and its cache, and only a published project matches. Caching stays coarse: a response is tagged with the data it shows, so a post's API response and page carry `projects` as well as `posts`, and a project's page carries `posts`. Any post write, cron publication or deletion therefore purges every project page, and any project write every post page, whatever the old or new reference.
 - **Consequences:** no per-document tags were needed, and a reference that changes purges both the old and the new project's page. The cost is broader purges, cheap at a portfolio's size. The admin's post editor has a project picker (none by default). One project per post; several would need a join table.
+
+## ADR-040 · Tables, callouts, collapsible sections, footnotes and videos, with Markdown both ways
+
+- **Context:** documents could hold headings, lists, quotes, code and images. Long technical posts also need tables, notes and warnings set apart, asides a reader can fold away, sources and a video now and then. Bodies are rendered on save under a hashed CSP (no inline styles, no frames but Turnstile), and the stored Markdown feeds the `.md` alternates and `llms-full.txt`. Tiptap's static Markdown renderer was a sketch: it escaped nothing, flattened nested lists and could not be read back.
+- **Decision:** five blocks join the one extension set: Tiptap's table (no resizing), and four nodes of our own: a callout (`note` or `warning`), a collapsible section (a plain-text summary, then blocks), an inline footnote (plain text) and a video embed. An embed stores a host (`youtube` or `vimeo`) and an id that matches the host's pattern, never a URL; the player address is built from them (`youtube-nocookie.com`, Vimeo with `dnt=1`), the validators reject anything else, and `frame-src` names exactly those two players. The iframe is sandboxed (scripts, its own origin, presentation, pop-ups), lazy and titled. The HTML render maps tables and cells (no widths or alignment, since those are inline styles), numbers footnotes in reading order and lists them at the end, and turns the section into a native `<details>`. Markdown is now written and read by `@tiptap/markdown`, from each extension's own rules: tables as GFM, callouts as GitHub's alerts, sections as `<details>` HTML, footnotes as Pandoc's `^[note]`, videos as an image of the video's page. Reading a document's Markdown back gives the same document, which the content import relies on (ADR-042).
+- **Consequences:** the Markdown of existing documents changes (escaping, nested lists, blank lines between blocks), so every body is re-rendered once with `db:rerender` and `posts` and `projects` are purged. A skin styles the class contract in `docs/flows/rich-text.md`. Footnotes hold plain text, a summary holds no marks, and a table cell's alignment is kept in the JSON and the Markdown but not shown. Another video host is an entry in `EMBED_PROVIDERS` and one in `frame-src`.

@@ -17,6 +17,8 @@
     "@orkide/db": "workspace:*",
     "@tiptap/core": "catalog:",
     "@tiptap/extension-image": "catalog:",
+    "@tiptap/extension-table": "catalog:",
+    "@tiptap/markdown": "catalog:",
     "@tiptap/pm": "catalog:",
     "@tiptap/starter-kit": "catalog:",
     "@tiptap/static-renderer": "catalog:",

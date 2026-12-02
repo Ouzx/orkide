@@ -1,8 +1,13 @@
 import type { RichTextDocument } from "@orkide/db/rich-text";
-import { renderToHTMLString } from "@tiptap/static-renderer/pm/html-string";
-import { renderToMarkdown } from "@tiptap/static-renderer/pm/markdown";
+import { MarkdownManager } from "@tiptap/markdown";
+import type { Node } from "@tiptap/pm/model";
+import {
+  renderToHTMLString,
+  serializeAttrsToHTMLString,
+  serializeChildrenToHTMLString,
+} from "@tiptap/static-renderer/pm/html-string";
 
-import { contentExtensions } from "./extensions.ts";
+import { contentExtensions, escapeHtml } from "./extensions.ts";
 import { renderCodeBlock } from "./highlight.ts";
 
 /** Average adult silent reading speed for technical prose. */
@@ -20,6 +25,33 @@ const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 export const readingTime = (text: string): number =>
   Math.max(1, Math.ceil((text.match(WORD)?.length ?? 0) / WORDS_PER_MINUTE));
 
+/** Reads and writes Markdown with each extension's own rules, so a document survives the trip. */
+const markdown = new MarkdownManager({ extensions: contentExtensions });
+
+/** A document as Markdown: the `.md` alternates, `llms-full.txt` and content export. */
+export const toMarkdown = (document: RichTextDocument): string =>
+  markdown.serialize(document).trim();
+
+/** Markdown (content import) as a document; validate it like any other input before saving. */
+export const fromMarkdown = (source: string): RichTextDocument => {
+  const { content = [] } = markdown.parse(source);
+  return {
+    content: content.length > 0 ? content : [{ type: "paragraph" }],
+    type: "doc",
+  } as RichTextDocument;
+};
+
+/** A table cell without the editor's widths and alignment (inline styles the CSP refuses). */
+const cell =
+  (tag: "td" | "th") =>
+  ({ node, children }: { node: Node; children?: string | string[] }) =>
+    `<${tag}${serializeAttrsToHTMLString({
+      colspan:
+        Number(node.attrs.colspan) > 1 ? Number(node.attrs.colspan) : null,
+      rowspan:
+        Number(node.attrs.rowspan) > 1 ? Number(node.attrs.rowspan) : null,
+    })}>${serializeChildrenToHTMLString(children)}</${tag}>`;
+
 /**
  * Derives every stored representation of a document from its Tiptap JSON source of truth.
  * Pure and DOM-free: runs in Workers, Node and browsers alike.
@@ -27,19 +59,41 @@ export const readingTime = (text: string): number =>
 export const renderDocument = (
   document: RichTextDocument
 ): RenderedDocument => {
-  const html = renderToHTMLString({
+  // Footnotes are numbered in reading order and listed after the body.
+  const notes: string[] = [];
+  const body = renderToHTMLString({
     content: document,
     extensions: contentExtensions,
     options: {
       nodeMapping: {
         codeBlock: ({ node }) =>
           renderCodeBlock(node.textContent, node.attrs.language),
+        details: ({ children }) =>
+          `<details class="details">${serializeChildrenToHTMLString(children)}</details>`,
+        detailsSummary: ({ children }) =>
+          `<summary>${serializeChildrenToHTMLString(children)}</summary>`,
+        footnote: ({ node }) => {
+          notes.push(String(node.attrs.text));
+          const n = notes.length;
+          return `<sup class="footnote-ref"><a href="#fn-${n}" id="fnref-${n}" role="doc-noteref">${n}</a></sup>`;
+        },
+        // Scrolls sideways on its own, so a wide table never widens the page.
+        table: ({ children }) =>
+          `<div class="table-scroll" tabindex="0"><table><tbody>${serializeChildrenToHTMLString(children)}</tbody></table></div>`,
+        tableCell: cell("td"),
+        tableHeader: cell("th"),
       },
     },
   });
-  const markdown = renderToMarkdown({
-    content: document,
-    extensions: contentExtensions,
-  }).trim();
-  return { html, markdown, readingTimeMinutes: readingTime(markdown) };
+  const html =
+    notes.length === 0
+      ? body
+      : `${body}<section class="footnotes" role="doc-endnotes"><ol>${notes
+          .map(
+            (text, index) =>
+              `<li id="fn-${index + 1}">${escapeHtml(text)} <a href="#fnref-${index + 1}" role="doc-backlink">↩</a></li>`
+          )
+          .join("")}</ol></section>`;
+  const text = toMarkdown(document);
+  return { html, markdown: text, readingTimeMinutes: readingTime(text) };
 };
