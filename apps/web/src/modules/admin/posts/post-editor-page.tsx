@@ -1,6 +1,7 @@
 import type { InferRequestType } from "@orkide/api-client";
 import { m } from "@orkide/i18n/messages";
 import { buttonVariants } from "@orkide/ui/kit/button";
+import { Input } from "@orkide/ui/kit/input";
 import { Label } from "@orkide/ui/kit/label";
 import type { PostRecord } from "@orkide/validators/content";
 import {
@@ -35,6 +36,10 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
   const { data: projects } = useSuspenseQuery(queries.projects());
   const [categoryId, setCategoryId] = useState(post?.categoryId ?? null);
   const [projectId, setProjectId] = useState(post?.projectId ?? null);
+  const [seriesId, setSeriesId] = useState(post?.seriesId ?? null);
+  const [seriesPosition, setSeriesPosition] = useState(
+    post?.seriesPosition ?? 1
+  );
   const [issues, setIssues] = useState<FieldIssues>(new Map());
 
   const save = useMutation({
@@ -75,6 +80,8 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
           ...draft,
           categoryId,
           projectId,
+          seriesId,
+          seriesPosition: seriesId ? seriesPosition : null,
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
@@ -120,6 +127,45 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
                 </option>
               ))}
             </select>
+          </div>
+          <div className="grid grid-cols-[1fr_6rem] gap-3">
+            <div className="space-y-1.5">
+              <Label htmlFor="post-series">
+                {m.admin_field_series({}, options)}
+              </Label>
+              <select
+                id="post-series"
+                value={seriesId ?? ""}
+                onChange={(event) =>
+                  setSeriesId(event.currentTarget.value || null)
+                }
+                className="o-input"
+              >
+                <option value="">{m.admin_none({}, options)}</option>
+                {taxonomy.series.map((series) => (
+                  <option key={series.id} value={series.id}>
+                    {translationFor(series.translations, locale)?.title}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="post-series-position">
+                {m.admin_field_series_position({}, options)}
+              </Label>
+              <Input
+                id="post-series-position"
+                type="number"
+                min={1}
+                max={999}
+                required
+                disabled={!seriesId}
+                value={seriesPosition}
+                onChange={(event) =>
+                  setSeriesPosition(Number(event.currentTarget.value))
+                }
+              />
+            </div>
           </div>
         </>
       }

@@ -94,6 +94,30 @@ export const findPublishedBySlug = async (locale: Locale, slug: string) => {
             },
           },
         },
+        series: {
+          columns: {},
+          with: {
+            // Published parts in reading order; one not translated into `locale` is left out.
+            posts: {
+              columns: { id: true },
+              orderBy: (table, { asc }) => [
+                asc(table.seriesPosition),
+                asc(table.publishedAt),
+              ],
+              where: { status: "published" },
+              with: {
+                translations: {
+                  columns: { slug: true, title: true },
+                  where: { locale },
+                },
+              },
+            },
+            translations: {
+              columns: { slug: true, title: true },
+              where: { locale },
+            },
+          },
+        },
       },
     }),
     db.query.postTranslation.findFirst({

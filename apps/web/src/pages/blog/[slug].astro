@@ -103,6 +103,40 @@ Astro.response.headers.set("vary", "accept");
       </a>
     </section>
   )}
+  {post.series && (
+    <nav slot="aside" class="o-series" aria-labelledby="post-series">
+      <h2 id="post-series" class="o-label mt-0 mb-2.5">
+        {m.blog_series({}, options)}
+      </h2>
+      <p>
+        <b>{post.series.title}</b>
+        <span class="o-label">
+          {m.blog_series_part(
+            {
+              position: post.series.position.toString(),
+              total: post.series.total.toString(),
+            },
+            options
+          )}
+        </span>
+      </p>
+      <ol>
+        {post.series.parts.map((part) => (
+          <li>
+            <a
+              href={localizeHref(`/blog/${part.slug}`, options)}
+              aria-current={
+                part.position === post.series?.position ? "page" : undefined
+              }
+            >
+              <span>{part.position}</span>
+              {part.title}
+            </a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )}
   {post.attachments.length > 0 && (
     <section slot="after" aria-labelledby="attachments" class="mt-14">
       <h2 id="attachments" class="o-label m-0">

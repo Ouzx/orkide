@@ -3,6 +3,7 @@ import type {
   PostDetail,
   PostInput,
   PostRecord,
+  PostSeries,
   PostSummary,
   ProjectCard,
 } from "@orkide/validators/content";
@@ -70,6 +71,34 @@ const toProjectCard = (
     : null;
 };
 
+/**
+ * The series a post is a part of, in the reader's locale: its published parts there, numbered in
+ * reading order (stored positions may have gaps, drafts or untranslated parts in between).
+ */
+const toSeries = (
+  series: DetailRow["series"],
+  postId: string
+): PostSeries | null => {
+  const translation = series?.translations[0];
+  const parts = (series?.posts ?? []).flatMap((part) =>
+    part.translations[0] ? [{ id: part.id, ...part.translations[0] }] : []
+  );
+  const position = parts.findIndex((part) => part.id === postId) + 1;
+  return translation && position > 0
+    ? {
+        parts: parts.map(({ slug, title }, index) => ({
+          position: index + 1,
+          slug,
+          title,
+        })),
+        position,
+        slug: translation.slug,
+        title: translation.title,
+        total: parts.length,
+      }
+    : null;
+};
+
 const toRecord = (row: AdminRow): PostRecord => ({
   categoryId: row.categoryId,
   coverMediaId: row.coverMediaId,
@@ -78,6 +107,8 @@ const toRecord = (row: AdminRow): PostRecord => ({
   projectId: row.projectId,
   publishedAt: toIso(row.publishedAt),
   scheduledAt: toIso(row.scheduledAt),
+  seriesId: row.seriesId,
+  seriesPosition: row.seriesPosition,
   status: row.status,
   tagIds: row.tags.map((tag) => tag.id),
   translations: toRecordTranslations(row.translations),
@@ -129,6 +160,7 @@ export const getPublished = async (
     project: toProjectCard(row.project, locale),
     seoDescription: translation.seoDescription,
     seoTitle: translation.seoTitle,
+    series: toSeries(row.series, row.id),
     updatedAt: translation.updatedAt.toISOString(),
   };
 };
@@ -151,6 +183,9 @@ const toWrite = (input: PostInput, previous?: PostRecord) => ({
   categoryId: input.categoryId ?? null,
   coverMediaId: input.coverMediaId ?? null,
   projectId: input.projectId ?? null,
+  seriesId: input.seriesId ?? null,
+  // A part's place only means something inside a series; the first part when none is given.
+  seriesPosition: input.seriesId ? (input.seriesPosition ?? 1) : null,
   tagIds: input.tagIds,
   translations: renderTranslations(input.translations),
 });

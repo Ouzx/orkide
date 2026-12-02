@@ -14,7 +14,7 @@ Reading: a page asks the API for published documents in its language, and gets a
 │   ├── Order → publication date then id, both descending, so no two rows tie → apps/api/src/modules/post/post.repository.ts#listPublished
 │   ├── Page → one more row than asked tells whether another page exists, with no COUNT → apps/api/src/shared/cursor.ts#paginate
 │   ├── Cursor → an opaque URL-safe token of the last row's date and id; a bad one is a 400 → apps/api/src/shared/cursor.ts#decodeCursor
-│   ├── One document → its body is read in the same round trip, and a post's project with it → apps/api/src/modules/post/post.repository.ts#findPublishedBySlug
+│   ├── One document → its body is read in the same round trip, and a post's project and series with it → apps/api/src/modules/post/post.repository.ts#findPublishedBySlug
 │   ├── About a project → `?project=` keeps the posts that reference that published project, by its slug in this language (ADR-039)
 │   └── Projects → apps/api/src/modules/project/project.repository.ts#listPublished
 ├── 4. Shaped → one translation is picked; a document without one is not served in that language
@@ -22,6 +22,7 @@ Reading: a page asks the API for published documents in its language, and gets a
 │   ├── Alternates → every language it exists in, for `hreflang` and the language switcher → apps/api/src/shared/documents.ts#toAlternates
 │   ├── Terms and media → in the same language; a media URL points at the media route → apps/api/src/shared/documents.ts#toMedia
 │   ├── A post's project → its card (slug, title, summary, cover) when it is published in this language, else `null` → apps/api/src/modules/post/post.service.ts#getPublished
+│   ├── A post's series → its slug and title, the post's place and every published part in this language, numbered in reading order, else `null` (ADR-041) → apps/api/src/modules/post/post.service.ts#toSeries
 │   └── The service → apps/api/src/modules/post/post.service.ts#listPublished
 ├── 5. Only with an explicit language → a request with `?locale=` is shared-cacheable; one that leaves it to negotiation stays private ← see [[docs/flows/i18n]] → apps/api/src/core/cache.ts#shareable
 └── 6. Answered → a page of summaries and the next cursor, or one document's detail with its HTML and Markdown ← see [[docs/flows/types-contract]]

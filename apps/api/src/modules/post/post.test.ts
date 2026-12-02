@@ -371,3 +371,92 @@ describe("a post about a project", () => {
     await expect(record.json()).resolves.toMatchObject({ projectId: null });
   });
 });
+
+/** Creates a series as the owner, in English only, and returns its id. */
+const createSeries = async (cookie: string) => {
+  const response = await jsonRequest(
+    "/api/admin/taxonomy/series",
+    "POST",
+    { translations: [{ locale: "en", slug: "edge-in-parts", title: "Edge" }] },
+    { cookie }
+  );
+  const { id } = await response.json<{ id: string }>();
+  return id;
+};
+
+/** Creates a part of `seriesId` in English. */
+const createPart = (
+  cookie: string,
+  seriesId: string,
+  slug: string,
+  seriesPosition: number,
+  status = "published"
+) =>
+  jsonRequest(
+    "/api/admin/posts",
+    "POST",
+    postInput({
+      seriesId,
+      seriesPosition,
+      status,
+      translations: [
+        {
+          content: paragraph("Part."),
+          locale: "en",
+          slug,
+          summary: "S",
+          title: `Part ${slug}`,
+        },
+      ],
+    }),
+    { cookie }
+  );
+
+describe("a post in a series", () => {
+  it("knows its place among the published parts in its language", async () => {
+    const { cookie } = await signInAs("owner");
+    const series = await createSeries(cookie);
+    await createPart(cookie, series, "third", 30);
+    await createPart(cookie, series, "first", 10);
+    await createPart(cookie, series, "draft", 20, "draft");
+
+    const detail = await getJson<{ series: unknown }>(
+      "/api/posts/third?locale=en"
+    );
+
+    expect(detail.series).toStrictEqual({
+      parts: [
+        { position: 1, slug: "first", title: "Part first" },
+        { position: 2, slug: "third", title: "Part third" },
+      ],
+      position: 2,
+      slug: "edge-in-parts",
+      title: "Edge",
+      total: 2,
+    });
+  });
+
+  it("is outside any series once the series is deleted", async () => {
+    const { cookie } = await signInAs("owner");
+    const series = await createSeries(cookie);
+    const created = await createPart(cookie, series, "only", 1);
+    const { id } = await created.json<{ id: string }>();
+
+    const removed = await request(`/api/admin/taxonomy/series/${series}`, {
+      headers: { cookie, origin: ORIGIN },
+      method: "DELETE",
+    });
+    const detail = await getJson<{ series: unknown }>(
+      "/api/posts/only?locale=en"
+    );
+    const record = await request(`/api/admin/posts/${id}`, {
+      headers: { cookie },
+    });
+
+    expect(removed.headers.get("orkide-purge-tags")).toBe(
+      "taxonomy,posts,projects"
+    );
+    expect(detail.series).toBeNull();
+    await expect(record.json()).resolves.toMatchObject({ seriesId: null });
+  });
+});
