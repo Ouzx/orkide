@@ -147,7 +147,7 @@ export const MediaImage = Image.extend({
       : helpers.createNode("image", {
           alt: token.text,
           src: token.href,
-          title: token.title,
+          ...(token.title ? { title: token.title } : {}),
         });
   },
 }).configure({ allowBase64: false, inline: false });

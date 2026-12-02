@@ -56,7 +56,8 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
 └── The content model, 2026-12-02
     ├── ADR-040 · Tables, callouts, collapsible sections, footnotes and videos, with Markdown both ways → packages/content/src/extensions.ts#contentExtensions
-    └── ADR-041 · A post can be a part of a series → packages/db/src/schema/taxonomy.ts
+    ├── ADR-041 · A post can be a part of a series → packages/db/src/schema/taxonomy.ts
+    └── ADR-042 · Content in and out as Markdown files → apps/api/scripts/content.ts
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -204,6 +205,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Decision:** `apps/web/.size-limit.json` enforces brotli budgets on the built `_astro` assets: the lazy hero scene (Three.js) 115 kB, the React runtime 60 kB, the admin editor (Tiptap) 125 kB, the admin shell 55 kB, all JavaScript 480 kB. There is no CSS budget: the stylesheet is inlined into each document (ADR-024). Each sits about 5 to 10 % above today's size. `pnpm size` runs in CI after a build.
 - **Consequences:** a dependency bump that grows a bundle fails the Bundle size job and must either be justified by raising the number in the same PR, or fixed.
 - **Update 2026-10-18:** the hero-scene budget went with the scene; a budget for the skin's motion and front panel (8 kB) was added and all client JavaScript lowered to 380 kB (ADR-031).
+- **Update 2026-12-02:** the admin editor's budget rose to 140 kB: the table extension and the four new blocks (ADR-040) brought it to 130 kB. It loads in the admin only.
 
 ## ADR-026 · Treat Workers Rate Limiting as best-effort
 
@@ -307,3 +309,8 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Decision:** a `series` is a taxonomy term (managed beside categories and tags, under the same permissions) with a title and a slug per language. `post.series_id` is a nullable reference, set to null when the series is deleted, and `post.series_position` orders the parts (1 is the first; gaps are fine). A post's detail carries `series: { slug, title, position, total, parts: [{ slug, title, position }] }`: only the parts published in the request's language, in position order (then publication date), numbered from 1, so a draft or an untranslated part leaves no hole; `null` when the post has no series or the series has no title in that language. The post page shows it in the side column as a list of the parts, with the one being read marked. Caching stays coarse (ADR-039): every part's response and page carry `posts`, which every post write, cron publication or deletion purges, so a part that changes reaches all the others; a series write purges `taxonomy`, `posts` and `projects`.
 - **Consequences:** no per-series tags or queries were needed. The series' slug is served for a future series page; none is built. A post belongs to one series at most. Two parts may share a position; the earlier publication comes first.
 
+## ADR-042 · Content in and out as Markdown files
+
+- **Context:** writing long posts in an editor of one's own, moving content between a local database and production, and keeping a backup all asked for the same thing: content as plain files. The admin was the only way in, and nothing came out but the `.md` alternates, which lose the document's fields.
+- **Decision:** `pnpm content:import <dir>` and `pnpm content:export <dir>` (`apps/api/scripts/content.ts`, run through Wrangler like `db:rerender`, local unless `--remote`) read and write one Markdown file per translation: front matter with the document's fields (references by slug, in the file's language) and the body as Markdown, read and written by the same extensions as the editor (ADR-040). Import validates each document with the API's own input schemas and renders it with `renderDocument`, so a file can hold nothing the admin could not; it is a draft unless it says otherwise. It is idempotent by slug and language. It never overwrites a translation saved after the last import or export: a `.content-state.json` beside the files keeps the `updated_at` each translation had then, per database, and every write is guarded on it in SQL. Export writes every field, so its files import back to the same documents.
+- **Consequences:** no migration or API change was needed: the script writes rows as the API would, through one SQL file. It does not purge caches (a deployed site needs a save of any post and any project, as after a re-render). Front matter is a flat subset of YAML (no nesting, no multi-line values), parsed without a dependency. A post imported this way has no author. Deleting is left to the admin.
