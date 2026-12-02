@@ -2620,6 +2620,14 @@
     transform: none;
   }
 
+  /* Under 720px the sheet's margin (16px) is narrower than the side dimension (22px), which would
+     reach past the page and let it scroll sideways (Firefox); the width above the part stays. */
+  @media (width < 720px) {
+    .o-dims > span:last-child {
+      display: none;
+    }
+  }
+
   /* ── Assembly (deriving a product) ──────────────────────────────────────────────────────── */
   .o-steps {
     display: grid;
