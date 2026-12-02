@@ -53,7 +53,7 @@ Cloud sessions start from the `orkide-solutions` workspace; see its agent-setup 
 
 ## Re-rendering stored bodies
 
-Bodies are stored as HTML, so a renderer change (syntax highlighting, ADR-038) reaches existing documents only when they are derived again. After the change is deployed, from `apps/api` with production credentials: `pnpm db:rerender --remote`. It reads every translation, re-renders it locally from its JSON and writes back only the rows whose output changed. Then purge the caches: save any post and any project in the admin (a post save purges `posts`, a project save `projects`, in both Workers). Try it on the local database first with `--local`.
+Bodies are stored as HTML, so a renderer change (syntax highlighting, ADR-038) reaches existing documents only when they are derived again. After the change is deployed, from `apps/api` with production credentials: `pnpm db:rerender --remote`. It reads every translation, re-renders it locally from its JSON and writes back only the rows whose output changed, skipping any saved in the admin while it ran. Then purge the caches: save any post and any project in the admin (a post save purges `posts`, a project save `projects`, in both Workers). Try it on the local database first with `--local`.
 
 ## Rate limiting is approximate
 

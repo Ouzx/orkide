@@ -43,4 +43,4 @@ highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript
 
 ## Re-rendered
 
-The HTML is stored, so a renderer change reaches old documents only when they are derived again: `pnpm --filter @orkide/api db:rerender --local` (or `--remote`) re-renders every translation of every post and project from its JSON, writes only the rows whose output changed, and prints how many. Purge `posts` and `projects` afterwards.
+The HTML is stored, so a renderer change reaches old documents only when they are derived again: `pnpm --filter @orkide/api db:rerender --local` (or `--remote`) re-renders every translation of every post and project from its JSON, writes only the rows whose output changed and that were not saved again after it read them (`updated_at` unchanged, so an edit made meanwhile is never overwritten), and prints how many it wrote and skipped. Purge `posts` and `projects` afterwards.
