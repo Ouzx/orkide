@@ -36,6 +36,7 @@ Orkide's flows: every process a person would name, grouped by area, each one a t
 │   ├── The Blueprint skin → [[docs/flows/skin]]
 │   └── Brand and static media → [[docs/flows/brand-assets]]
 └── Building it
+    ├── Deriving a product → [[docs/flows/derive]]
     ├── The workspace → [[docs/flows/workspace]]
     ├── Running it locally → [[docs/flows/local-setup]]
     ├── Tests and measurements → [[docs/flows/testing]]
