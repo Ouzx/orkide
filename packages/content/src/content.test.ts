@@ -111,6 +111,17 @@ describe("code blocks", () => {
     expect(markdown).toBe("```typescript\nconst answer = 42;\n```");
   });
 
+  it("fences with more backticks than any run inside, so nested fences survive the trip", () => {
+    const text = "Markdown:\n```ts\nconst a = 1;\n```\n````\nfour\n````";
+    const { markdown } = codeBlock(text, "markdown");
+
+    expect(markdown).toBe(`\`\`\`\`\`markdown\n${text}\n\`\`\`\`\``);
+    const [block] = fromMarkdown(markdown).content ?? [];
+    expect(block?.attrs?.language).toBe("markdown");
+    expect(block?.content?.[0]?.text).toBe(text);
+    expect(toMarkdown(fromMarkdown(markdown))).toBe(markdown);
+  });
+
   it("resolves aliases", () => {
     expect(codeBlock("echo hi", "shell").html).toContain("hljs-built_in");
     expect(codeBlock("<p>x</p>", "html").html).toContain("hljs-tag");

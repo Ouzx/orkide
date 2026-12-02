@@ -4,6 +4,7 @@ import type {
   JSONContent,
   MarkdownRendererHelpers,
 } from "@tiptap/core";
+import { CodeBlock } from "@tiptap/extension-code-block";
 import { Image } from "@tiptap/extension-image";
 import {
   Table,
@@ -406,11 +407,28 @@ export const Footnote = Node.create({
 });
 
 /**
+ * A code block fenced with one backtick more than the longest run in its text (CommonMark allows
+ * any fence of three or more), so a fence inside the code survives the Markdown trip.
+ */
+const FencedCodeBlock = CodeBlock.extend({
+  renderMarkdown: (node: JSONContent) => {
+    const text = (node.content ?? []).map((child) => child.text ?? "").join("");
+    const longest = Math.max(
+      0,
+      ...(text.match(/`+/gu) ?? []).map((run) => run.length)
+    );
+    const fence = "`".repeat(Math.max(3, longest + 1));
+    return `${fence}${String(node.attrs?.language ?? "")}\n${text}\n${fence}`;
+  },
+});
+
+/**
  * The single extension set shared by the admin editor and every server-side renderer.
  * Editing and rendering with different sets would silently drop content, so both import this.
  */
 export const contentExtensions: Extensions = [
   StarterKit.configure({
+    codeBlock: false,
     heading: { levels: [2, 3, 4] },
     link: {
       HTMLAttributes: { rel: "noopener noreferrer nofollow" },
@@ -421,6 +439,7 @@ export const contentExtensions: Extensions = [
       openOnClick: false,
     },
   }),
+  FencedCodeBlock,
   MediaImage,
   Table.configure({ resizable: false }),
   TableRow,

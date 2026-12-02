@@ -58,6 +58,7 @@ highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript
 
 | Block | Stored as | HTML (the class contract a skin styles) | Markdown |
 | --- | --- | --- | --- |
+| Code block | `codeBlock` with `language` | `<pre><code class="language-<id>">` with `hljs-*` spans | a fence one backtick longer than the longest backtick run inside, three at least, so a fence in the code reads back as code |
 | Table | `table` › `tableRow` › `tableHeader` / `tableCell` › blocks | `<div class="table-scroll" tabindex="0"><table><tbody>…`, `colspan`/`rowspan` kept, widths and alignment dropped | a GFM table |
 | Callout | `callout` with `kind: note \| warning`, around blocks | `<div class="callout callout-note" data-callout="note" role="note">` | GitHub's alert, `> [!NOTE]` or `> [!WARNING]` |
 | Collapsible section | `details` › `detailsSummary` (plain text) + blocks | `<details class="details"><summary>…</summary>…</details>`, closed | the same HTML, with Markdown inside |
