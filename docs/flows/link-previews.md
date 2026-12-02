@@ -14,7 +14,7 @@ Link previews: each published post and project gets a 1200×630 card of its own,
 ├── 4. ① Rendered → the Images binding draws the layers on the base and encodes a PNG; no renderer is bundled, and the Worker only waits → apps/api/src/modules/preview/preview.service.ts#render
 │   ├── Files → the base and the fonts are the site's own files, fetched by URL from the public origin ← see [[docs/flows/brand-assets]]
 │   └── Locally → Miniflare's binding resizes and encodes but draws no layers, so a local card is the blank base
-├── 5. Stored → R2 `media/<sha256>.png` by the bytes' digest, like an upload, and a `link_preview` row per translation → packages/db/src/schema/content.ts#linkPreview
+├── 5. Stored → in R2 under `media/`, named by the SHA-256 of its bytes like an upload, and a `link_preview` row per translation → packages/db/src/schema/content.ts#linkPreview
 │   └── Purged → the document's tag, when a card changed; the web Worker's page cache catches up within five minutes, as after the cron ← see [[docs/flows/http-cache]]
 ├── 6. Read → the document's detail carries `preview`, its media URL, or `null` until it is drawn → apps/api/src/shared/documents.ts#toPreview
 └── 7. Named → `og:image` and `twitter:image` point at the card, else the cover, else the section's artwork ← see [[docs/flows/seo-discovery]] → apps/web/src/shared/seo/Seo.astro

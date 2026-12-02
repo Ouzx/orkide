@@ -5,7 +5,7 @@ Jobs: work that must not delay a response goes on a queue as a validated message
 ├── 1. Enqueued → a service sends one or more jobs; each is parsed against the job schema on the way in → apps/api/src/core/jobs.ts#enqueue
 │   ├── The schema → a discriminated union of every job type, so a message is checked again on the way out → apps/api/src/core/jobs.ts#jobSchema
 │   ├── Today → `contact.notify-owner`, sent when a message is stored ← see [[docs/flows/contact]]
-│   └── And `preview.render`, sent when a published document is saved or swept by the cron ← see [[docs/flows/link-previews]]
+│   └── And `preview.render`, sent when a published document is saved or swept by the cron ← see [[docs/flows/link-previews]] → apps/api/src/core/jobs.ts#jobSchema
 ├── 2. Consumed → the Worker's queue handler takes a batch of up to ten → apps/api/src/queue.ts#queue
 │   ├── Malformed → logged and acknowledged, never retried
 │   ├── Done → acknowledged individually, so one failure never re-runs the rest of the batch
