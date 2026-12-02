@@ -113,7 +113,7 @@ Posts as rows of an index (`o-index-head`, `o-index`, `o-row`): sheet number (`D
 
 ## Plate
 
-A project as a plate (`o-plate`): generated line art (`modules/portfolio/plate-art.ts`, seeded by the slug: truss, plan, flange or section, with dimensions and hatching) over a title block. The lead plate puts its copy beside the art (`data-lead`). Hover lifts it off the sheet like a slip of paper (`shadow-slip`). With motion the art is plotted stroke by stroke when it arrives (`effects/plot`); opening a plate morphs its sheet number and title into the detail sheet.
+A project as a plate (`o-plate`): generated line art (`modules/portfolio/plate-art.ts`, seeded by the slug: truss, plan, flange or section, with dimensions and hatching) over a title block. The lead plate puts its copy beside the art (`data-lead`); it is a link for the pointer only (`tabindex="-1"`, `aria-hidden`), since the copy's title links the same page. Every other plate, like each row of the drawing index, is opened anywhere by its title's link stretched over it (`::after`), one tab stop per item; links inside it (a row's category, a plate's tags) sit above the stretch. Hover lifts it off the sheet like a slip of paper (`shadow-slip`). With motion the art is plotted stroke by stroke when it arrives (`effects/plot`); opening a plate morphs its sheet number and title into the detail sheet.
 
 ## Assembly steps
 

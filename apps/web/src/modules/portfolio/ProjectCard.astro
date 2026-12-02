@@ -10,7 +10,10 @@ import PlateArt from "./PlateArt.astro";
 interface Props {
   project: ProjectSummary;
   headingLevel?: 2 | 3;
-  /** The wide plate beside the featured project's copy (home page): no link, hidden from assistive tech. */
+  /**
+   * The wide plate beside the featured project's copy (home page): a link for the pointer only, out
+   * of the tab order and hidden from assistive tech, since the copy beside it links the same page.
+   */
   decorative?: boolean;
 }
 
@@ -25,7 +28,14 @@ const year = project.publishedAt?.slice(0, 4) ?? "—";
 
 <!-- A project as a plate: a drawing generated from its slug, a title strip and its summary. -->
 {decorative ? (
-  <div class="o-plate" data-lead data-dim aria-hidden="true">
+  <a
+    class="o-plate"
+    href={href}
+    tabindex="-1"
+    aria-hidden="true"
+    data-lead
+    data-dim
+  >
     <PlateArt seed={project.slug} lead />
     <div class="o-plate-tb">
       <span>{sheet}</span>
@@ -33,7 +43,7 @@ const year = project.publishedAt?.slice(0, 4) ?? "—";
       <span>{m.plate_scale({}, options)}</span>
       <span>{year}</span>
     </div>
-  </div>
+  </a>
 ) : (
   <article class="o-plate" data-dim data-morph-href={href}>
     <PlateArt seed={project.slug} />
