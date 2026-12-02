@@ -2,6 +2,7 @@
 
 ```tree
 Local stack: both Workers run on Miniflare with local D1, R2 and queues, joined by the same Service Binding as production
+├── 0. A new product → `pnpm derive` renames it onto its own resources first; running locally needs none of them ← see [[docs/flows/derive]]
 ├── 1. Installed → `pnpm install`, which also installs the git hooks ← see [[docs/flows/workspace]] → ./package.json
 ├── 2. Secrets → the API's `.dev.vars` file, from the example file; any value works locally for GitHub and email ← see [[docs/flows/auth]] → apps/api/.dev.vars.example
 │   ├── Required → a 32-character secret, the origin, and the GitHub client id and secret

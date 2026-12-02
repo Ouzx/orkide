@@ -51,9 +51,11 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-036 · Orkide's flows as tree docs
 ├── Every doc a tree doc, 2026-11-30
 │   └── ADR-037 · Every doc is a tree doc, converted in place
-└── Code and cross-references, 2026-12-02
-    ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
-    └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+├── Code and cross-references, 2026-12-02
+│   ├── ADR-038 · Code highlighted on the server with highlight.js → packages/content/src/render.ts#renderDocument
+│   └── ADR-039 · A post can reference one project → packages/db/src/schema/content.ts
+└── Open source, 2026-12-02
+    └── ADR-045 · MIT, and a setup script for deriving without the workspace → scripts/derive.ts
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -291,3 +293,9 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** a post often writes about one of the portfolio's projects, and the two pages could not link to each other except by hand in the body.
 - **Decision:** `post.project_id` is a nullable reference to `project`, set to null when the project is deleted. The post's detail carries the project's card (`project`: slug, title, summary, cover) only when that project is published in the same language. The posts about a project come from the existing list endpoint with `?project=<slug>`, so they share its pagination and its cache, and only a published project matches. Caching stays coarse: a response is tagged with the data it shows, so a post's API response and page carry `projects` as well as `posts`, and a project's page carries `posts`. Any post write, cron publication or deletion therefore purges every project page, and any project write every post page, whatever the old or new reference.
 - **Consequences:** no per-document tags were needed, and a reference that changes purges both the old and the new project's page. The cost is broader purges, cheap at a portfolio's size. The admin's post editor has a project picker (none by default). One project per post; several would need a join table.
+
+## ADR-045 · MIT, and a setup script for deriving without the workspace
+
+- **Context:** the repository is public, but it had no licence, so nobody could legally use it, and deriving a product took steps written down only in the owner's private workspace: renaming two Workers and seven resources by hand across five files, creating each resource, and knowing which settings still pointed at Orkide's own (the origin, the admin email, the Turnstile key, the account id).
+- **Decision:** the code is MIT (`LICENSE`, `"license"` in the root manifest; the packages are private and unpublished, so they carry none). `pnpm derive` (`scripts/derive.ts`; `pnpm setup` is taken by pnpm itself) creates the resources Wrangler can create, writes their names and ids, sets the origin, the owner's email and Turnstile's test key, and prints the rest with the exact commands. It has a `--dry-run`. It uses only Node's standard library and the Wrangler the workspace already installs. The Turnstile widget and the secrets stay manual: the widget's creation prints its secret, and secrets should go from the person straight into Cloudflare. The README tells a stranger how to clone with history, derive and merge.
+- **Consequences:** a derived product keeps Orkide's layout and package names, as before. The script's patterns follow the config's keys, so a renamed key in `wrangler.jsonc` must be renamed in the script too (it stops on a pattern that no longer matches). The script is run once, at the start; it does not reconcile a product that already has resources.

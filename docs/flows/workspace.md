@@ -25,7 +25,7 @@ Workspace: a pnpm monorepo run by Turborepo, with every external version in one 
 │   ├── React → packages/config/tsconfig/react.json
 │   ├── A Worker → packages/config/tsconfig/worker.json
 │   ├── The package → packages/config/package.json
-│   └── The root's own scripts → ./tsconfig.json
+│   └── The root's own scripts and config files, including the derive script ← see [[docs/flows/derive]] → ./tsconfig.json
 ├── 5. Rules → everything except the UI package runs on Workers, browsers and React Native, so no DOM or Node-only APIs there
 │   ├── Unused code → Knip, with the parked shadcn set ignored → ./knip.jsonc
 │   ├── Lint and format ← see [[docs/flows/commit-checks]] → ./oxlint.config.ts

@@ -8,6 +8,8 @@
     "auth",
     "@react-email/ui",
   ],
+  // scripts/derive.ts runs the API app's own Wrangler (`pnpm exec` in apps/api).
+  "ignoreBinaries": ["wrangler"],
   "rules": {
     "exports": "off",
     "types": "off",
