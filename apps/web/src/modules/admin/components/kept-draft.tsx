@@ -169,6 +169,8 @@ export const useKeptDraft = <T,>({
     try {
       await save();
       saving.current = false;
+      // Saved: the copy goes now, even if the save moved the form off the page (a new document).
+      write(storageKey);
       return true;
     } catch {
       // The page shows the problem; the work stays unsaved.
