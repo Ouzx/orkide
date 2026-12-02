@@ -33,7 +33,7 @@ Whole files, for a change outside the symbols the nodes name:
 
 ## Consumed
 
-The queue, its dead-letter queue and the retry settings are in `apps/api/wrangler.jsonc` (`max_batch_size` 10, `max_retries` 5). Failed deliveries to inspect are in the dead-letter queue.
+The queue, its dead-letter queue and the retry settings are in `apps/api/wrangler.jsonc` (`max_batch_size` 5, kept small for the link-preview job's subrequests, see [[docs/flows/link-previews]]; `max_retries` 5). Failed deliveries to inspect are in the dead-letter queue.
 
 ## Sent
 

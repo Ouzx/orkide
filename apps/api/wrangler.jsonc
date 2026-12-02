@@ -66,7 +66,9 @@
     "consumers": [
       {
         "queue": "orkide-jobs",
-        "max_batch_size": 10,
+        // Five: a link-preview job fetches the card's base and cover per locale (about 4 for two
+        // locales), and a whole batch must stay under Workers Free's 50 subrequests (link-previews.md).
+        "max_batch_size": 5,
         "max_batch_timeout": 5,
         "max_retries": 5,
         "retry_delay": 30,
