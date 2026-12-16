@@ -24,7 +24,7 @@ Whole files, for a change outside the symbols the nodes name:
 
 ## Photographed
 
-The script photographs the origin in `astro.config.ts` (`CAPTURE_URL` names another) in Playwright's Chromium, headless: each page in its list at 1280×800, twice as dense, once with the stored theme `light` and once `dark`, with motion reduced so each picture is the page at rest. It needs the network and the site live. Run it after the look changes, then `media`; a product lists its own pages.
+The script photographs the origin in `astro.config.ts` (`CAPTURE_URL` names another) in Playwright's Chromium, headless: each page in its list at 1280×800, twice as dense, once with the stored theme `light` and once `dark`, with motion reduced and scrollbars hidden, so each picture is the page at rest, edge to edge. It waits for the page's load and a moment more, not for the network to idle: a contact form's bot check never does. Hiding the scrollbars takes a stylesheet the site's hashed CSP would refuse, so the capture's own browser skips the CSP. It needs the network and the site live. Run it after the look changes, then `media`; a product lists its own pages.
 
 ## Served
 

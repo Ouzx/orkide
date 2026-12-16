@@ -46,6 +46,8 @@ const photograph = async (
   theme: "light" | "dark"
 ) => {
   const context = await browser.newContext({
+    // The site's hashed CSP would refuse the screenshot's stylesheet below; this browser alone skips it
+    bypassCSP: true,
     colorScheme: theme,
     deviceScaleFactor: 2,
     reducedMotion: "reduce",
@@ -56,11 +58,16 @@ const photograph = async (
     [THEME_STORAGE_KEY, theme] as const
   );
   const tab = await context.newPage();
-  await tab.goto(new URL(page.path, origin).href, { waitUntil: "networkidle" });
+  await tab.goto(new URL(page.path, origin).href, { waitUntil: "load" });
   await tab.evaluate(() => document.fonts.ready);
-  // Lazy pictures and whatever eases in after load settle first
+  // Lazy pictures and whatever eases in after load settle first; a page that keeps talking (a form's bot check) never idles
   await tab.waitForTimeout(1500);
-  await tab.screenshot({ path: path.join(out, `${page.name}-${theme}.png`) });
+  // No scrollbar, and no gutter kept for one: it would show as a strip down the right edge
+  await tab.screenshot({
+    path: path.join(out, `${page.name}-${theme}.png`),
+    style:
+      "* { scrollbar-width: none !important; scrollbar-gutter: auto !important; }",
+  });
   await context.close();
 };
 
