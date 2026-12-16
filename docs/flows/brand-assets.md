@@ -7,22 +7,22 @@ Brand assets: the favicon, link previews, email banner and README banner are dra
 │   ├── Link previews → a drawing sheet with its title block and the stack in isometric, drawn by the cover's own geometry ← see [[docs/flows/skin]] → apps/web/src/modules/home/axo.ts#resting
 │   ├── The blank card → the same sheet without a title, its title block's cells left for each document's card to fill ← see [[docs/flows/link-previews]]
 │   ├── The email header → a strip of the sheet
-│   └── The README's banner → the same strip with the mark, the wordmark, the line and the stack, in both prints
-├── 2. Photographed → `pnpm --filter @orkide/web capture` photographs the live site's pages in both prints for the README → apps/web/scripts/capture.ts
-├── 3. Processed → `pnpm --filter @orkide/web media` turns originals into web-ready outputs, idempotently → apps/web/scripts/media.ts
+│   ├── The README's banner → the same strip with the mark, the wordmark, the line and the stack, in both prints
+│   └── Photographed for the README → `pnpm --filter @orkide/web capture` photographs the live site's pages in both prints for the README; a product lists its own pages → apps/web/scripts/capture.ts
+├── 2. Processed → `pnpm --filter @orkide/web media` turns originals into web-ready outputs, idempotently → apps/web/scripts/media.ts
 │   ├── Stable URLs → link previews, the email banner and the portrait go to `public/media/`, where crawlers, email clients and structured data can reach them
 │   ├── Icons → favicon, apple-touch icon and PWA icons go to `public/`
 │   └── The README's pictures → `public/media/readme/` as WebP, which the README shows from the repository
-├── 4. Served → by the web Worker as static assets, outside the locale routing ← see [[docs/flows/i18n]] → apps/web/wrangler.jsonc
-├── 5. Used → the SEO tags and JSON-LD point at them, and the email layout loads its banner ← see [[docs/flows/seo-discovery]], [[docs/flows/jobs]]
-└── 6. Replaced → a product with its own artwork drops originals into `design/incoming/` and runs the third step; a product lists its own pages in the capture script; the `add-media-asset` skill does it
+├── 3. Served → by the web Worker as static assets, outside the locale routing ← see [[docs/flows/i18n]] → apps/web/wrangler.jsonc
+├── 4. Used → the SEO tags and JSON-LD point at them, and the email layout loads its banner ← see [[docs/flows/seo-discovery]], [[docs/flows/jobs]]
+└── 5. Replaced → a product with its own artwork drops originals into `design/incoming/` and runs the second step; the `add-media-asset` skill does it
 ```
 
 Whole files, for a change outside the symbols the nodes name:
 
 - `apps/web/src/modules/home/axo.ts`
 
-## Photographed
+## Photographed for the README
 
 The script photographs the origin in `astro.config.ts` (`CAPTURE_URL` names another) in Playwright's Chromium, headless: each page in its list at 1280×800, twice as dense, once with the stored theme `light` and once `dark`, with motion reduced and scrollbars hidden, so each picture is the page at rest, edge to edge. It waits for the page's load and a moment more, not for the network to idle: a contact form's bot check never does. Hiding the scrollbars takes a stylesheet the site's hashed CSP would refuse, so the capture's own browser skips the CSP. It needs the network and the site live. Run it after the look changes, then `media`; a product lists its own pages.
 
@@ -39,7 +39,6 @@ The script photographs the origin in `astro.config.ts` (`CAPTURE_URL` names anot
 | `apps/web/public/media/og-card.png` | the blank card each document's link preview is drawn on |
 | `apps/web/public/fonts/archivo-condensed-800.ttf`, `apps/web/public/fonts/chivo-mono-600.ttf` | the fonts the link-preview cards are lettered in |
 | `apps/web/public/media/portrait.jpg` | the owner's portrait for structured data |
-| `apps/web/public/media/readme/` | the README's banner and pictures of the site, light and dark |
 
 ## Drawn
 
