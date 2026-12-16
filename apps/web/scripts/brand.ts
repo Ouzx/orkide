@@ -18,20 +18,23 @@ import { chromium } from "@playwright/test";
 import { resting, VIEW } from "../src/modules/home/axo.ts";
 
 const incoming = path.resolve(import.meta.dirname, "../../../design/incoming");
-const { blue } = tokens.color;
+const { blue, white } = tokens.color;
+/** A print's palette: the blue print (the default) or the white one. */
+type Palette = Record<keyof typeof blue, string>;
 
 /** The orchid mark: three petals on construction geometry, a redline centre mark. */
 const mark = (
   size: number,
-  stroke: number
+  stroke: number,
+  c: Palette = blue
 ) => `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 28 28" width="${size}" height="${size}">
-  <circle cx="14" cy="14" r="12.5" fill="none" stroke="${blue["line-2"]}" stroke-width="${stroke * 0.6}" stroke-dasharray="3 2"/>
-  <g fill="none" stroke="${blue.line}" stroke-width="${stroke}" stroke-linejoin="round">
+  <circle cx="14" cy="14" r="12.5" fill="none" stroke="${c["line-2"]}" stroke-width="${stroke * 0.6}" stroke-dasharray="3 2"/>
+  <g fill="none" stroke="${c.line}" stroke-width="${stroke}" stroke-linejoin="round">
     <path d="M14 14 C 10.6 9.6 10.8 4.6 14 2.4 C 17.2 4.6 17.4 9.6 14 14 Z"/>
     <path d="M14 14 C 19.4 14.8 23.6 18 23.2 21.8 C 19.6 23.4 15.4 20 14 14 Z"/>
     <path d="M14 14 C 12.6 20 8.4 23.4 4.8 21.8 C 4.4 18 8.6 14.8 14 14 Z"/>
   </g>
-  <path d="M14 10.5 V 17.5 M 10.5 14 H 17.5" stroke="${blue.mark}" stroke-width="${stroke}"/>
+  <path d="M14 10.5 V 17.5 M 10.5 14 H 17.5" stroke="${c.mark}" stroke-width="${stroke}"/>
 </svg>`;
 
 /** The favicon: the mark on a blue tile with a sheet border, drawn bold enough for 16 px. */
@@ -52,33 +55,31 @@ const favicon = (
 `;
 
 /** The stack as the cover draws it at rest, as standalone SVG. */
-const stack = (width: number) => {
+const stack = (width: number, c: Palette = blue) => {
   const drawing = resting();
   const parts = drawing.parts
     .map(
       (part) => `<g>
-      ${part.fills.map((fill) => `<path d="${fill.d}" fill="${fill.top ? blue["paper-3"] : blue.paper}"/>`).join("")}
-      <path d="${part.edges}" fill="none" stroke="${blue.line}" stroke-width="1.3" stroke-linejoin="round"/>
-      ${part.deco ? `<path d="${part.deco}" fill="none" stroke="${blue["line-2"]}" stroke-width="0.9"/>` : ""}
-      ${part.hatch ? `<path d="${part.hatch}" fill="${blue["line-3"]}" stroke="${blue["line-2"]}" stroke-width="0.9"/>` : ""}
-      ${part.pixel ? `<path d="${part.pixel}" fill="${blue.mark}"/>` : ""}
-      ${part.label ? `<text transform="${part.label.transform}" fill="${blue.ink}" font-family="Chivo Mono" font-weight="600" font-size="8.5">${part.label.text}</text>` : ""}
+      ${part.fills.map((fill) => `<path d="${fill.d}" fill="${fill.top ? c["paper-3"] : c.paper}"/>`).join("")}
+      <path d="${part.edges}" fill="none" stroke="${c.line}" stroke-width="1.3" stroke-linejoin="round"/>
+      ${part.deco ? `<path d="${part.deco}" fill="none" stroke="${c["line-2"]}" stroke-width="0.9"/>` : ""}
+      ${part.hatch ? `<path d="${part.hatch}" fill="${c["line-3"]}" stroke="${c["line-2"]}" stroke-width="0.9"/>` : ""}
+      ${part.pixel ? `<path d="${part.pixel}" fill="${c.mark}"/>` : ""}
+      ${part.label ? `<text transform="${part.label.transform}" fill="${c.ink}" font-family="Chivo Mono" font-weight="600" font-size="8.5">${part.label.text}</text>` : ""}
     </g>`
     )
     .join("");
   const balloons = drawing.balloons
     .map(
-      (
-        b
-      ) => `<path d="M${b.x} ${b.y}L${b.bx} ${b.by}" stroke="${blue["line-2"]}"/>
-      <circle cx="${b.bx}" cy="${b.by}" r="11.5" fill="${blue.paper}" stroke="${blue.line}" stroke-width="1.3"/>
-      <text x="${b.bx}" y="${b.by + 3.6}" text-anchor="middle" fill="${blue.ink}" font-family="Chivo Mono" font-weight="600" font-size="10.5">${b.id}</text>`
+      (b) => `<path d="M${b.x} ${b.y}L${b.bx} ${b.by}" stroke="${c["line-2"]}"/>
+      <circle cx="${b.bx}" cy="${b.by}" r="11.5" fill="${c.paper}" stroke="${c.line}" stroke-width="1.3"/>
+      <text x="${b.bx}" y="${b.by + 3.6}" text-anchor="middle" fill="${c.ink}" font-family="Chivo Mono" font-weight="600" font-size="10.5">${b.id}</text>`
     )
     .join("");
   return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${VIEW.width} ${VIEW.height}" width="${width}" height="${(width * VIEW.height) / VIEW.width}">
     ${parts}
-    <path d="${drawing.hidden}" fill="none" stroke="${blue["line-3"]}" stroke-dasharray="4 4"/>
-    <path d="${drawing.explode}" fill="none" stroke="${blue["line-3"]}" stroke-dasharray="10 4 2 4"/>
+    <path d="${drawing.hidden}" fill="none" stroke="${c["line-3"]}" stroke-dasharray="4 4"/>
+    <path d="${drawing.explode}" fill="none" stroke="${c["line-3"]}" stroke-dasharray="10 4 2 4"/>
     ${balloons}
   </svg>`;
 };
@@ -86,26 +87,31 @@ const stack = (width: number) => {
 const fonts =
   "https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,300..900&family=Chivo+Mono:wght@400..700&display=block";
 
-const page = (width: number, height: number, body: string) => `<!doctype html>
+const page = (
+  width: number,
+  height: number,
+  body: string,
+  c: Palette = blue
+) => `<!doctype html>
 <html><head><meta charset="utf-8"><link rel="stylesheet" href="${fonts}"><style>
   * { box-sizing: border-box; margin: 0; }
   body {
-    width: ${width}px; height: ${height}px; overflow: hidden; color: ${blue.ink}; font-family: Archivo, sans-serif;
-    background-color: ${blue.paper};
+    width: ${width}px; height: ${height}px; overflow: hidden; color: ${c.ink}; font-family: Archivo, sans-serif;
+    background-color: ${c.paper};
     background-image:
-      linear-gradient(${blue["grid-major"]} 1px, transparent 1px), linear-gradient(90deg, ${blue["grid-major"]} 1px, transparent 1px),
-      linear-gradient(${blue.grid} 1px, transparent 1px), linear-gradient(90deg, ${blue.grid} 1px, transparent 1px);
+      linear-gradient(${c["grid-major"]} 1px, transparent 1px), linear-gradient(90deg, ${c["grid-major"]} 1px, transparent 1px),
+      linear-gradient(${c.grid} 1px, transparent 1px), linear-gradient(90deg, ${c.grid} 1px, transparent 1px);
     background-size: 40px 40px, 40px 40px, 8px 8px, 8px 8px;
   }
-  .frame { position: absolute; inset: 14px; border: 3px solid ${blue.line}; }
-  .frame::after { content: ""; position: absolute; inset: 22px; border: 1.5px solid ${blue["line-2"]}; }
-  .label { font-family: "Chivo Mono", monospace; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${blue["ink-2"]}; }
+  .frame { position: absolute; inset: 14px; border: 3px solid ${c.line}; }
+  .frame::after { content: ""; position: absolute; inset: 22px; border: 1.5px solid ${c["line-2"]}; }
+  .label { font-family: "Chivo Mono", monospace; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: ${c["ink-2"]}; }
   .title { font-weight: 800; font-stretch: 66%; text-transform: uppercase; line-height: 0.93; }
   .word { font-weight: 850; font-stretch: 125%; letter-spacing: 0.16em; text-transform: uppercase; }
-  .block { position: absolute; display: grid; grid-template-columns: 1.6fr 1fr; border: 3px solid ${blue.line}; background: ${blue.paper}; }
-  .block > div { padding: 10px 14px; border-right: 1.5px solid ${blue["line-2"]}; border-bottom: 1.5px solid ${blue["line-2"]}; }
+  .block { position: absolute; display: grid; grid-template-columns: 1.6fr 1fr; border: 3px solid ${c.line}; background: ${c.paper}; }
+  .block > div { padding: 10px 14px; border-right: 1.5px solid ${c["line-2"]}; border-bottom: 1.5px solid ${c["line-2"]}; }
   .block b { display: block; margin-top: 6px; font-weight: 800; font-stretch: 80%; font-size: 26px; text-transform: uppercase; }
-  .accent { color: ${blue["mark-ink"]}; }
+  .accent { color: ${c["mark-ink"]}; }
 </style></head><body>${body}</body></html>`;
 
 /** A link preview: a sheet with its title, the stack drawing and a title block. */
@@ -142,6 +148,21 @@ const card = page(
     <div style="border-right:0"></div>
   </div>`
 );
+
+/** The README's banner: the mark, the wordmark and the line on a strip of the sheet, the stack cut by its edge, in either print. */
+const banner = (c: Palette) =>
+  page(
+    2560,
+    640,
+    `<div class="frame"></div>
+    <div style="position:absolute; left:150px; top:50%; transform:translateY(-50%)">
+      <div class="label" style="font-size:26px"><span class="accent">G-000</span> · Read me</div>
+      <div style="display:flex; align-items:center; gap:36px; margin-top:34px">${mark(176, 1.5, c)}<span class="word" style="font-size:124px">Orkide</span></div>
+      <div style="font-size:46px; margin-top:38px; color:${c["ink-2"]}">An open-source template for Cloudflare Workers.</div>
+    </div>
+    <div style="position:absolute; right:130px; top:-20px">${stack(780, c)}</div>`,
+    c
+  );
 
 const browser = await chromium.launch();
 const shoot = async (
@@ -198,7 +219,10 @@ await shoot(
   1200,
   300
 );
+await mkdir(path.join(incoming, "readme"), { recursive: true });
+await shoot("readme/banner-dark.png", banner(blue), 2560, 640);
+await shoot("readme/banner-light.png", banner(white), 2560, 640);
 await browser.close();
 process.stdout.write(
-  "brand: favicon, app icon, link previews, the blank card and email header drawn\n"
+  "brand: favicon, app icon, link previews, the blank card, email header and README banner drawn\n"
 );

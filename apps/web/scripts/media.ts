@@ -4,11 +4,13 @@
  *
  * - Stable-URL files (link previews, email banner, portrait) → `public/media/`.
  * - Icons → `public/` (favicon.svg/.ico, apple-touch-icon, PWA icons).
+ * - The README's pictures, when `design/incoming/readme/` holds them → `public/media/readme/` as WebP.
  *
- * The skin draws its own originals with `pnpm --filter @orkide/web brand` (scripts/brand.ts).
+ * The skin draws its own originals with `pnpm --filter @orkide/web brand` (scripts/brand.ts); the
+ * README's photographs of the site come from `capture` (scripts/capture.ts).
  * Run: `pnpm --filter @orkide/web media`. Re-running is idempotent.
  */
-import { copyFile, mkdir, writeFile } from "node:fs/promises";
+import { copyFile, mkdir, readdir, writeFile } from "node:fs/promises";
 import path from "node:path";
 
 import sharp from "sharp";
@@ -98,5 +100,27 @@ const buildIcons = async () => {
   );
 };
 
-await Promise.all([buildStable(), buildIcons()]);
-process.stdout.write("media: stable files and icons written\n");
+/** The README's banner and photographs, 1760 wide: sharp on a dense screen at the README's width. */
+const buildReadme = async () => {
+  const from = path.join(incoming, "readme");
+  const files = await readdir(from).catch(() => []);
+  const to = path.join(publicOut, "media/readme");
+  await mkdir(to, { recursive: true });
+  await Promise.all(
+    files.flatMap((file) =>
+      file.endsWith(".png")
+        ? [
+            sharp(path.join(from, file))
+              .resize({ width: 1760 })
+              .webp({ effort: 6, quality: 86 })
+              .toFile(path.join(to, file.replace(/\.png$/u, ".webp"))),
+          ]
+        : []
+    )
+  );
+};
+
+await Promise.all([buildStable(), buildIcons(), buildReadme()]);
+process.stdout.write(
+  "media: stable files, icons and the README's pictures written\n"
+);
