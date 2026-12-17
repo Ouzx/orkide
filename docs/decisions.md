@@ -216,6 +216,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Consequences:** a dependency bump that grows a bundle fails the Bundle size job and must either be justified by raising the number in the same PR, or fixed.
 - **Update 2026-10-18:** the hero-scene budget went with the scene; a budget for the skin's motion and front panel (8 kB) was added and all client JavaScript lowered to 380 kB (ADR-031).
 - **Update 2026-12-02:** the admin editor's budget rose to 140 kB: the table extension and the four new blocks (ADR-040) brought it to 130 kB. It loads in the admin only.
+- **Update 2026-12-17:** all client JavaScript rose to 400 kB. The dependency update took it from 373.8 to 380.6 kB, all of it in admin-only chunks: the editor grew 3.7 kB (Tiptap 3.35), and Base UI 1.9 with Vite 8.4 moved about 37 kB of the admin shell and auth client into two shared chunks. The public budgets went down (React runtime 56.1 kB, skin motion 9.0 kB).
 
 ## ADR-026 · Treat Workers Rate Limiting as best-effort
 

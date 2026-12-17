@@ -27,6 +27,6 @@
   {
     "name": "All client JavaScript",
     "path": "dist/client/_astro/*.js",
-    "limit": "380 kB"
+    "limit": "400 kB"
   }
 ]
