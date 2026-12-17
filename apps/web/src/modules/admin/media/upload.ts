@@ -6,6 +6,7 @@
 export const uploadMedia = async (file: File): Promise<void> => {
   const body = new FormData();
   body.set("file", file);
+  // oxlint-disable-next-line react-doctor/no-fetch-response-used-without-status-check -- read only when not ok.
   const response = await fetch("/api/admin/media", { body, method: "POST" });
   if (response.ok) {
     return;

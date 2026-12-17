@@ -230,6 +230,7 @@ if (
   markX &&
   markY &&
   zones &&
+  // oxlint-disable-next-line react-doctor/no-unguarded-browser-global-at-module-scope -- imported only in the browser.
   matchMedia("(pointer: fine)").matches
 ) {
   const label = osnap.querySelector("span");

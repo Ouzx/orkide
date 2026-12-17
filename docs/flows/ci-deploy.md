@@ -16,7 +16,7 @@ Legend: ① must read
 │   ├── Manually → build, then `deploy` in the app; the API's `deploy` does not migrate, so run `db:migrate:remote` first → ./turbo.json
 │   ├── Workers → the API has no public address, the web Worker owns the domain ← see [[docs/flows/web-request]] → apps/api/wrangler.jsonc
 │   └── A build's revision → the commit is shown in the site's title block ← see [[docs/flows/pages]]
-├── 4. Dependencies → Renovate groups the catalog into one pull request, and keeps TypeScript and Vitest majors back until their blockers clear → ./renovate.json
+├── 4. Dependencies → Renovate groups the catalog into one pull request, and keeps TypeScript, Vitest, Cloudflare Vite plugin and Astro adapter majors back until their blockers clear (the last two wait for the `cf` move, roadmap #9) → ./renovate.json
 ├── 5. Contributing → the issue forms and the pull request checklist
 │   ├── Bug → .github/ISSUE_TEMPLATE/bug.yml
 │   ├── Feature → .github/ISSUE_TEMPLATE/feature.yml

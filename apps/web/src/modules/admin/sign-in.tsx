@@ -41,10 +41,12 @@ const SetupOwner = ({
     const form = new FormData(event.currentTarget);
     setPending(true);
     setFailed(false);
-    const result = await authClient.$fetch("/setup/owner", {
-      body: { email: form.get("email"), token: form.get("token") },
-      method: "POST",
-    });
+    const result = await authClient
+      .$fetch("/setup/owner", {
+        body: { email: form.get("email"), token: form.get("token") },
+        method: "POST",
+      })
+      .catch(() => ({ error: true }));
     if (result.error) {
       setFailed(true);
       setPending(false);

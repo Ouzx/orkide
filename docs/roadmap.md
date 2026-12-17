@@ -14,7 +14,7 @@ Roadmap: planned work that is intentionally out of the first release, each item 
 │   └── Sandbox first → production keys only through `wrangler secret put`
 └── Platform
     ├── #6 TypeScript 7.1 and the content mapper → type-check `.astro` files with `tsc` and drop the TypeScript 6 hook → .pnpmfile.cjs
-    ├── #9 `cf` CLI migration → run `cf migrate` once the CLI leaves beta and supports monorepos → apps/api/wrangler.jsonc
+    ├── #9 `cf` CLI migration → cf 1.0 is out, and the Vite plugin 2 and Astro adapter 15 need its config; `cf migrate` alone does not finish it → apps/api/wrangler.jsonc
     ├── #10 Custom domain → move off `workers.dev`, enable zone features and a WAF rate-limiting rule → apps/web/wrangler.jsonc
     ├── #11 Mobile app → `apps/mobile` with Expo, reusing the client, validators and i18n packages
     ├── #12 NLWeb and MCP endpoint → let AI agents query site content directly
@@ -41,7 +41,7 @@ Issue: [#5](https://github.com/Ouzx/orkide/issues/5)
 ## Platform
 
 - [#6](https://github.com/Ouzx/orkide/issues/6) **TypeScript 7.1 + `@astrojs/ts-content-mapper`** — type-check `.astro` files with `tsc` and drop the TypeScript 6 hook (ADR-016).
-- [#9](https://github.com/Ouzx/orkide/issues/9) **`cf` CLI migration** — run `cf migrate` once the CLI leaves beta and supports monorepos (ADR-002).
+- [#9](https://github.com/Ouzx/orkide/issues/9) **`cf` CLI migration** — cf 1.0 shipped on 2026-12-08. The Cloudflare Vite plugin 2 and the Astro adapter 15 read only `cloudflare.config.ts`, so the catalog keeps them at 1.x and 14.x until this lands (ADR-002). `cf migrate` converts both configs; left to do by hand: the Vite plugin 2 puts `.dev.vars` values only into secrets the config declares, so local values need a config per mode and e2e a non-production API build; the D1 scripts move to `cf d1 migrations apply` and `cf d1 raw` (SQL as one argument, under 128 KiB); the Workers Builds deploy commands; and a first deploy that checks the Durable Object under declarative `exports`.
 - [#10](https://github.com/Ouzx/orkide/issues/10) **Custom domain** — move off `workers.dev`, enable zone features (Image transformations via URL, Cache Rules, Markdown for Agents) and a WAF rate-limiting rule. Email no longer depends on it (ADR-027).
 - [#11](https://github.com/Ouzx/orkide/issues/11) **Mobile app** — `apps/mobile` with Expo, reusing `api-client`, `validators`, `i18n`.
 - [#12](https://github.com/Ouzx/orkide/issues/12) **NLWeb / MCP endpoint** — let AI agents query site content directly.

@@ -25,6 +25,7 @@ type DocumentRow = Pick<PostRecord, "id" | "status" | "updatedAt"> & {
 };
 
 const date = (iso: string, locale: Locale) =>
+  // oxlint-disable-next-line react-doctor/no-locale-format-in-render -- the admin renders client-only.
   new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(
     new Date(iso)
   );

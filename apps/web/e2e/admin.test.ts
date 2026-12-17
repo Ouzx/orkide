@@ -39,6 +39,7 @@ test("the owner edits the hero, and the home page shows it", async ({
     testInfo.project.name !== "1440px",
     "The content is shared by every project: one run edits it."
   );
+
   await signInAsOwner(context);
   await page.goto("/en/admin/site");
   await page.getByLabel("Title").fill("Edited from the admin.");
