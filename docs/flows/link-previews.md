@@ -13,7 +13,7 @@ Link previews: each published post and project gets a 1200×630 card of its own,
 ├── 3. Skipped → the digest of the card's data is stored; an unchanged card is never drawn again → apps/api/src/modules/preview/preview.service.ts#renderPreviews
 ├── 4. ① Rendered → the Images binding draws the layers on the base and encodes a PNG; no renderer is bundled, and the Worker only waits → apps/api/src/modules/preview/preview.service.ts#render
 │   ├── Files → the base and the fonts are the site's own files, fetched by URL from the public origin ← see [[docs/flows/brand-assets]]
-│   ├── ① Subrequests → the base and the cover are fetched per translation, about 4 for a two-language document; the queue delivers at most 5 messages per invocation, so a batch stays under Workers Free's 50 → apps/api/wrangler.jsonc
+│   ├── ① Subrequests → the base and the cover are fetched per translation, about 4 for a two-language document; the queue delivers at most 5 messages per invocation, so a batch stays under Workers Free's 50 → apps/api/cloudflare.config.ts
 │   └── Locally → Miniflare's binding resizes and encodes but draws no layers, so a local card is the blank base
 ├── 5. Stored → in R2 under `media/`, named by the SHA-256 of its bytes like an upload, and a `link_preview` row per translation → packages/db/src/schema/content.ts#linkPreview
 │   └── Purged → the document's tag, when a card changed; the web Worker's page cache catches up within five minutes, as after the cron ← see [[docs/flows/http-cache]]

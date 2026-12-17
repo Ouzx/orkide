@@ -60,8 +60,9 @@ jobs:
       - uses: ./.github/actions/setup
       - run: pnpm build
 
-  # The e2e job below serves the production build locally (Miniflare, same Service Binding as
-  # in production) against a throwaway D1 database. `ENVIRONMENT=development` switches the API's
+  # The e2e job below serves the web Worker's production build and a non-production build of the
+  # API (its secrets come from `.dev.vars`) locally (Miniflare, same Service Binding as in
+  # production) against a throwaway D1 database. `ENVIRONMENT=development` switches the API's
   # per-IP rate limits off: every request here shares one IP.
   e2e:
     name: E2E

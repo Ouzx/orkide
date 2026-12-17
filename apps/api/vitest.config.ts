@@ -31,7 +31,7 @@ export default defineConfig({
           TURNSTILE_SECRET_KEY: "1x0000000000000000000000000000000AA",
         },
       },
-      wrangler: { configPath: "./wrangler.jsonc" },
+      config: true,
     })),
   ],
   test: {
