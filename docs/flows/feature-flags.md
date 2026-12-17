@@ -23,7 +23,7 @@ Whole files, for a change outside the symbols the nodes name:
 
 ## Registered
 
-The Flagship binding is `FLAGS` (`apps/api/wrangler.jsonc`). Percentage rollouts hash `targetingKey`.
+The Flagship binding is `FLAGS` (`apps/api/cloudflare.config.ts`). Percentage rollouts hash `targetingKey`.
 
 ## In the pages
 

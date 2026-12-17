@@ -18,7 +18,7 @@ A page request: the web Worker owns every request, sends API calls on, and gives
 ├── 7. The strict policy → no inline `style` attributes, no `define:vars` scripts, no server-rendered React form action; the one inline script is hashed into the CSP ← see [[docs/flows/skin]]
 │   └── The hash → computed at build time from the theme script's text → apps/web/astro.config.ts#themeScriptHash
 └── 8. Built → the build's commit and its last three commits are baked in for the title block → apps/web/astro.config.ts
-    └── Bindings → the API Service Binding, assets, the public origin and the workers.dev host → apps/web/wrangler.jsonc
+    └── Bindings → the API Service Binding, assets, the public origin and the workers.dev host → apps/web/cloudflare.config.ts
 ```
 
 Whole files, for a change outside the symbols the nodes name:

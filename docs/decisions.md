@@ -66,8 +66,10 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 ├── Search and link previews, 2026-12-02
 │   ├── ADR-046 · ① Search with D1's FTS5, kept by triggers, cached per query → packages/db/migrations/20261202015933_search/migration.sql
 │   └── ADR-047 · ① Link previews drawn by the Images binding in a queue job → apps/api/src/modules/preview/preview.card.ts#drawCard
-└── Big screens, 2026-12-02
-    └── ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site → apps/web/src/shared/site.ts#scaleUp
+├── Big screens, 2026-12-02
+│   └── ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site → apps/web/src/shared/site.ts#scaleUp
+└── The cf CLI, 2026-12-17
+    └── ADR-049 · ① `cloudflare.config.ts` per mode, deployed with `cf` (supersedes ADR-002) → apps/api/cloudflare.config.ts
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -83,6 +85,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** the `cf` CLI (typed `cloudflare.config.ts`) entered open beta on 2026-09-28 without `tail`, `secret put`, rollback or documented monorepo support.
 - **Decision:** stay on Wrangler config, build every Worker through the Vite plugin.
 - **Consequences:** `cf migrate` converts Vite-based Workers automatically once `cf` is stable (tracked in the roadmap).
+- **Superseded** on 2026-12-17 by ADR-049: cf 1.0 shipped, and the Vite plugin 2 and the Astro adapter 15 read only its config.
 
 ## ADR-003 · pnpm strict catalog
 
@@ -180,6 +183,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** both Workers live in one repository and `web` reaches `api` through a Service Binding.
 - **Decision:** Workers Builds (Cloudflare's Git integration) builds each Worker from `main` with watch paths (`apps/<app>/*`, `packages/*`, lockfile, workspace and turbo config; `*.md` and `docs/*` excluded). The API build also runs `d1 migrations apply --remote` before `wrangler deploy`. CI (GitHub Actions) only verifies; it holds no Cloudflare credentials.
 - **Consequences:** a change to `packages/*` triggers both builds in parallel, so a breaking API change must stay backward compatible for the length of one deploy. Deploys are gated by Cloudflare's builds, not by CI; a failing CI run on `main` does not roll back a deploy.
+- **Update 2026-12-17:** the deploy commands run each app's `deploy` script, `cf deploy --prebuilt --mode production`, and the migrations go through `cf d1 migrations apply` (ADR-049).
 
 ## ADR-021 · CI hygiene: Sherif, Knip, grouped Renovate
 
@@ -198,7 +202,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 
 - **Context:** unit tests cannot see CSP violations, hydration failures, layout overflow or contrast problems, and the layouts are fluid from phone to 4K.
 - **Decision:** Playwright (`apps/web/e2e`) drives the real build of both Workers locally (`vite preview` + `astro preview`, joined by the same Service Binding as in production) against a throwaway D1 database migrated and seeded by `pnpm e2e:prepare` (`apps/api/seed/e2e.sql`). One Chromium project per width (375, 768, 1440, 2560 px); every public page, the 404 and the admin sign-in run axe-core (WCAG 2.0 to 2.2 A/AA plus best practices) in light and dark, assert no horizontal scroll, and the key pages assert a clean console (which is where CSP violations surface). Violations are fixed, never suppressed.
-- **Consequences:** `pnpm build` must precede `pnpm test:e2e`. CI runs the suite in its own job with a placeholder `.dev.vars` (`.github/actions/local-stack`). The API's per-IP rate limits are skipped when `ENVIRONMENT=development`, and for calls without `cf-connecting-ip` (the web Worker's server-side renders over the Service Binding, which would otherwise share one key and throttle every visitor together).
+- **Consequences:** `pnpm build` must precede `pnpm test:e2e`. CI runs the suite in its own job with a placeholder `.dev.vars` (`.github/actions/local-stack`). Since ADR-049 the API side is an `e2e`-mode build that its `preview` makes, because a production build takes its local values as text and declares only `BETTER_AUTH_SECRET`, so `.dev.vars` could not fill the rest. The API's per-IP rate limits are skipped when `ENVIRONMENT=development`, and for calls without `cf-connecting-ip` (the web Worker's server-side renders over the Service Binding, which would otherwise share one key and throttle every visitor together).
 
 ## ADR-024 · Lighthouse CI with honest budgets
 
@@ -362,3 +366,8 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Decision:** the same curve, applied with CSS `zoom` on the root, which scales pixel lengths as the browser's own zoom does: `html.o-scale` takes `1 + (width − 1440) / 2800` in steps of 160px from 1600px (`zoom` takes no viewport units), up to 1.6 (`globals.css`). The class is set by `BaseLayout` from one switch, `scaleUp` in `apps/web/src/shared/site.ts`, which is true only when the site's origin is `https://orkide.ouzx.me`; a product sets it to `true` to opt in. Scripts that place an element at the pointer divide by the root's zoom (`view.zoom` in `shared/motion/frame.ts`), since pointer and box coordinates are in screen pixels and CSS lengths are not. The admin keeps its own size: its popovers position themselves from box coordinates.
 - **Consequences:** a product that merges gets the CSS and the switch, off. Media queries still read the real width, so a zoomed 2560px window lays out as a 1828px one with its 2560px rules. Firefox supports `zoom` from version 126; older browsers show the page at its normal size.
 
+## ADR-049 · `cloudflare.config.ts` per mode, deployed with `cf`
+
+- **Context:** `cf` 1.0 shipped on 2026-12-08, and the Cloudflare Vite plugin 2 and the Astro adapter 15 read only its `cloudflare.config.ts`. The plugin fills `.dev.vars` values only into bindings the config declares with `bindings.secret()`, and never overrides a text value. `cf deploy` refuses while a declared secret is unset on the Worker and keeps the ones the config leaves out. A preview serves the config recorded in the build output, not the config file.
+- **Decision:** each Worker has a typed `cloudflare.config.ts` (the `wrangler.jsonc` files are gone) and builds through the Vite plugin 2 or the Astro adapter 15. The API's config is a function of the mode. In `production`, the mode `vite build` records, its local values are text and its only declared secret is `BETTER_AUTH_SECRET`, which the API cannot start without and a first deploy can carry with `--secrets-file`. Every other mode (`vite dev`, Vitest, cf's own commands, the `e2e` build) declares every secret and takes `ENVIRONMENT`, `LOG_LEVEL` and `BETTER_AUTH_URL` from `.dev.vars` too. The API's `preview` rebuilds it in the `e2e` mode. Both apps deploy with `cf deploy --prebuilt --mode production`, which refuses a build recorded in any other mode, so the `e2e` build a local preview leaves in `.cloudflare/output` cannot ship. D1 migrations and SQL go through `apps/api/scripts/d1.ts` (`cf d1 migrations apply`, `cf d1 raw --batch`).
+- **Consequences:** the other secrets are typed by hand (`apps/api/src/secrets.d.ts`) and put with `cf workers secrets update`. A deploy without `--mode` skips the mode check, so every deploy goes through the apps' `deploy` script, the Workers Builds deploy commands included. cf takes SQL only as one argument, so `d1.ts` sends statements in batches under Linux's 128 KiB limit for one, each batch its own transaction, and refuses a single statement over it. The entrypoint stays a path, because `d1.ts` imports the config in Node, which refuses cf's typed-entrypoint import: the Worker's own `exports` are untyped, and the tests cast `exports.default`. Local state moved from `.wrangler/state` to `.cloudflare/state`, in the same layout. cf has no `tail` and no D1 export: `cf observability tail` and a one-off Wrangler cover them ([[docs/operations]]). The Durable Object is declared through `exports` instead of Wrangler's migrations; the first deploy checks that it keeps its storage (roadmap #9).

@@ -13,7 +13,7 @@ Brand assets: the favicon, link previews, email banner and README banner are dra
 │   ├── Stable URLs → link previews, the email banner and the portrait go to `public/media/`, where crawlers, email clients and structured data can reach them
 │   ├── Icons → favicon, apple-touch icon and PWA icons go to `public/`
 │   └── The README's pictures → `public/media/readme/` as WebP, which the README shows from the repository
-├── 3. Served → by the web Worker as static assets, outside the locale routing ← see [[docs/flows/i18n]] → apps/web/wrangler.jsonc
+├── 3. Served → by the web Worker as static assets, outside the locale routing ← see [[docs/flows/i18n]] → apps/web/cloudflare.config.ts
 ├── 4. Used → the SEO tags and JSON-LD point at them, and the email layout loads its banner ← see [[docs/flows/seo-discovery]], [[docs/flows/jobs]]
 └── 5. Replaced → a product with its own artwork drops originals into `design/incoming/` and runs the second step; the `add-media-asset` skill does it
 ```

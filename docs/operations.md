@@ -3,24 +3,24 @@
 ```tree
 Legend: ① must read
 Operations: how Orkide runs in production, what is still set up by hand, and the day-to-day commands
-├── Production → apps/web/wrangler.jsonc
-│   ├── The web Worker → the custom domain `orkide.ouzx.me` (`routes`) → apps/web/wrangler.jsonc
+├── Production → apps/web/cloudflare.config.ts
+│   ├── The web Worker → the custom domain `orkide.ouzx.me` (`domains`) → apps/web/cloudflare.config.ts
 │   ├── Its workers.dev address → redirects to the custom domain (`WORKERS_DEV_HOST`) ← see [[docs/security]]
-│   └── The API Worker → no public address, reached only through the Service Binding → apps/api/wrangler.jsonc
+│   └── The API Worker → no public address, reached only through the Service Binding → apps/api/cloudflare.config.ts
 ├── Local setup → `.dev.vars` from the example file, then `pnpm dev` ← see [[docs/flows/local-setup]]
 ├── Claude Code on the web → cloud sessions start from the workspace
 ├── Pending production setup
 │   ├── 1. Analytics Engine → enabled; `/api/track` returns 204
-│   ├── 2. ① GitHub OAuth app → optional; its two secrets are put with `wrangler secret put` ← see [[docs/flows/auth]]
+│   ├── 2. ① GitHub OAuth app → optional; its two secrets are put with `cf workers secrets update` ← see [[docs/flows/auth]]
 │   ├── 3. ① `ANALYTICS_API_TOKEN` → an API token with Account Analytics: Read; stats and vitals are empty until then
 │   └── 4. Email → nothing to do; only the owner notification is sent
 ├── ① First owner without GitHub → set `SETUP_TOKEN`, sign in once with it and add a passkey, then delete the secret (ADR-043) ← see [[docs/flows/auth]] → packages/auth/src/setup-owner.ts#setupOwner
 ├── Day to day
 │   ├── ① Deploys → from `main` through Workers Builds, one build per Worker ← see [[docs/flows/ci-deploy]] → apps/api/package.json
 │   ├── ① Remote migrations → the API's Workers Builds command runs them before every deploy; a manual `deploy` does not ← see [[docs/flows/database]] → apps/api/package.json
-│   ├── ① Secrets → `wrangler secret put <NAME>` inside `apps/api`, never in git → apps/api/.dev.vars.example
+│   ├── ① Secrets → `cf workers secrets update <NAME> --type secret_text` inside `apps/api`, never in git → apps/api/.dev.vars.example
 │   ├── Turborepo Remote Cache in CI → the repo secret `TURBO_TOKEN` and the variable `TURBO_TEAM` → .github/workflows/ci.yml
-│   ├── ① Save-time CPU → a save renders every translation (highlighting, Markdown); on Workers Free (10 ms per request) the first save in a fresh isolate may exceed it; check with `wrangler tail` after a deploy → packages/content/src/render.ts#renderDocument
+│   ├── ① Save-time CPU → a save renders every translation (highlighting, Markdown); on Workers Free (10 ms per request) the first save in a fresh isolate may exceed it; check with `cf observability tail` after a deploy → packages/content/src/render.ts#renderDocument
 │   ├── Re-rendering stored bodies → after a renderer change, derive every post's and project's HTML again from its JSON ← see [[docs/flows/rich-text]] → apps/api/scripts/rerender-documents.ts
 │   ├── Content in and out as Markdown → `pnpm content:import <dir>` and `pnpm content:export <dir>`, local unless `--remote` (ADR-042) → apps/api/scripts/content.ts
 │   │   ├── The format → one file per translation: front matter, then the body as Markdown
@@ -32,7 +32,7 @@ Operations: how Orkide runs in production, what is still set up by hand, and the
 
 ## Production
 
-Production is `https://orkide.ouzx.me`, a custom domain of the web Worker (`routes` in `apps/web/wrangler.jsonc`); its workers.dev address `https://orkide-web.ouzx.workers.dev` redirects there (`WORKERS_DEV_HOST`). The API Worker has no public address (no workers.dev, no preview URLs, ADR-035) and is reached only through the Service Binding: the browser only talks to web, and `/api/*` is forwarded. Decisions behind this setup: ADR-019 to ADR-021; the security gates in code and at the edge are in `security.md`.
+Production is `https://orkide.ouzx.me`, a custom domain of the web Worker (`domains` in `apps/web/cloudflare.config.ts`); its workers.dev address `https://orkide-web.ouzx.workers.dev` redirects there (`WORKERS_DEV_HOST`). The API Worker has no public address (no workers.dev, no preview URLs, ADR-035) and is reached only through the Service Binding: the browser only talks to web, and `/api/*` is forwarded. Decisions behind this setup: ADR-019 to ADR-021; the security gates in code and at the edge are in `security.md`.
 
 ## Claude Code on the web
 
@@ -44,33 +44,33 @@ Cloud sessions start from the `orkide-solutions` workspace; see its agent-setup 
 2. **GitHub OAuth app** (done; optional since ADR-043, the first owner can come from a setup token instead): GitHub -> Settings -> Developer settings -> OAuth Apps -> New. Homepage `https://orkide.ouzx.me`, callback `https://orkide.ouzx.me/api/auth/callback/github` (update both whenever the public origin changes). Then:
    ```bash
    cd apps/api
-   pnpm exec wrangler secret put GITHUB_CLIENT_ID
-   pnpm exec wrangler secret put GITHUB_CLIENT_SECRET
+   pnpm exec cf workers secrets update GITHUB_CLIENT_ID --type secret_text
+   pnpm exec cf workers secrets update GITHUB_CLIENT_SECRET --type secret_text
    ```
    The first sign-in with an `ADMIN_EMAILS` address creates the `owner` account (sign-up is otherwise closed); add a passkey afterwards.
-3. **`ANALYTICS_API_TOKEN`**: create an API token with _Account Analytics: Read_, then `pnpm exec wrangler secret put ANALYTICS_API_TOKEN` (stats and vitals are empty until then).
+3. **`ANALYTICS_API_TOKEN`**: create an API token with _Account Analytics: Read_, then `pnpm exec cf workers secrets update ANALYTICS_API_TOKEN --type secret_text` (stats and vitals are empty until then).
 4. **Email**: nothing to do. Only the owner notification is sent, from `onboarding@resend.dev` to the Resend account owner (ADR-027). Verify a sending domain and change `EMAIL_FROM` only if visitor-facing mail is ever added back.
 
 ## First owner without GitHub
 
-For a fresh deployment with no account yet (a new product, a new database), and no GitHub OAuth app. Needs `ADMIN_EMAILS` to hold the owner's address (in `wrangler.jsonc`).
+For a fresh deployment with no account yet (a new product, a new database), and no GitHub OAuth app. Needs `ADMIN_EMAILS` to hold the owner's address (in `cloudflare.config.ts`).
 
 1. Put a one-time secret, just before signing in. Generate a value of at least 32 characters (`openssl rand -base64 32`), keep it at hand (a password manager), and paste it at the prompt:
    ```bash
    cd apps/api
-   pnpm exec wrangler secret put SETUP_TOKEN
+   pnpm exec cf workers secrets update SETUP_TOKEN --type secret_text
    ```
    The API runs with the new secret within moments; no redeploy is needed.
 2. Open `https://<domain>/en/admin/sign-in`, unfold **First sign-in**, enter the allow-listed email and the token, then register a passkey when the browser asks. A cancelled prompt lands on the Account page: add the passkey there before leaving.
-3. Delete the secret: `pnpm exec wrangler secret delete SETUP_TOKEN`. The token no longer works anyway (it is spent, and an owner exists), but a secret nobody needs should not exist.
+3. Delete the secret: `pnpm exec cf workers secrets delete SETUP_TOKEN`. The token no longer works anyway (it is spent, and an owner exists), but a secret nobody needs should not exist.
 
 A refusal is always the same "Setup is not available". Check, in order: the secret is set, the email is in `ADMIN_EMAILS`, no account exists for it, and no owner exists yet.
 
 ## Day to day
 
-- Deploys happen from `main` through Workers Builds (one build per Worker, watch paths per app). Manual deploy: `pnpm turbo run build` then `pnpm --filter @orkide/<app> deploy`.
+- Deploys happen from `main` through Workers Builds (one build per Worker, watch paths per app). Manual deploy: `pnpm turbo run build` then `pnpm --filter @orkide/<app> run deploy` (`cf deploy --prebuilt --mode production`, which refuses a build recorded in another mode, such as the `e2e` build a local preview leaves, ADR-049).
 - Remote migrations: `pnpm --filter @orkide/api db:migrate:remote`. The API's build command in the Workers Builds dashboard runs it before every deploy (ADR-020); `package.json`'s `build` and `deploy` don't, so run it first before a manual deploy.
-- Secrets: `wrangler secret put <NAME>` inside `apps/api`; values never go in git. Required: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `ANALYTICS_API_TOKEN`. Optional: `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (GitHub sign-in), and `SETUP_TOKEN` only for the first sign-in.
+- Secrets: `pnpm exec cf workers secrets update <NAME> --type secret_text` inside `apps/api` (it asks for the value); values never go in git. Production declares only `BETTER_AUTH_SECRET` in `cloudflare.config.ts`, so a deploy refuses to run without it and keeps every other secret (ADR-049). Required: `BETTER_AUTH_SECRET`, `RESEND_API_KEY`, `TURNSTILE_SECRET_KEY`, `ANALYTICS_API_TOKEN`. Optional: `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` (GitHub sign-in), and `SETUP_TOKEN` only for the first sign-in.
 - Turborepo Remote Cache in CI: set repo secret `TURBO_TOKEN` and variable `TURBO_TEAM`.
 
 ## Save-time CPU
@@ -86,7 +86,7 @@ A save renders each translation on the request (`renderDocument`: the HTML with 
 
 The first render pays for compiling code once: a post without code took 13 ms, and the first TypeScript block 15 ms more (its grammar is compiled on first use; Bash and JSON cost about 1.3 ms). Keeping the ProseMirror schema between renders (`renderDocument` used to rebuild it per document) took about a fifth off the warm cost and nothing off the first. The edge's cores and V8 inside workerd are not this laptop, so these are an estimate: on Workers Free (10 ms of CPU per request) a warm two-language save of a code-heavy post sits near the limit, and the first save after an isolate starts likely exceeds it (error 1102, the save fails and can be repeated). Workers Paid (30 s by default) removes the question.
 
-After a deploy, measure it on the edge: from `apps/api`, run `pnpm exec wrangler tail --format json --method PUT --method POST`, save a two-language post with code in the admin, and read the `PUT /api/admin/posts/<id>` event: its `outcome` (`exceededCpu` is the limit) and its `cpuTime`. The same request's CPU time is in the dashboard too (the API Worker, Observability, its invocation), since observability is on. Save it twice: the first save in a while shows the cold cost, the second the warm one. Record the numbers in `docs/analysis.md`.
+After a deploy, measure it on the edge: from `apps/api`, run `pnpm exec cf observability tail --worker orkide-api`, save a two-language post with code in the admin, and read the `PUT /api/admin/posts/<id>` invocation: its outcome (`exceededCpu` is the limit) and its CPU time. The same request's CPU time is in the dashboard too (the API Worker, Observability, its invocation), since observability is on. Save it twice: the first save in a while shows the cold cost, the second the warm one. Record the numbers in `docs/analysis.md`.
 
 ## Re-rendering stored bodies
 
@@ -94,7 +94,7 @@ Bodies are stored as HTML, so a renderer change (syntax highlighting, ADR-038; f
 
 ## Content in and out as Markdown
 
-Posts and projects can be written as Markdown files and imported, and the database exported back to the same files, which doubles as a backup. From the repository root (a relative folder is taken from where the command is typed): `pnpm content:import <dir>` or `pnpm content:export <dir>`, against the local database, or with `--remote` against production (then purge `posts` and `projects` as above). Import reads every `*.md` under the folder, validates each document with the API's own input schemas, renders it with `renderDocument` and writes it in one file of SQL through Wrangler. It prints a line per file: written (`✓`), skipped (`-`) or invalid (`✗`, with the reasons). Export writes a posts folder and a projects folder, each file named by its slug and language (my-post.en.md).
+Posts and projects can be written as Markdown files and imported, and the database exported back to the same files, which doubles as a backup. From the repository root (a relative folder is taken from where the command is typed): `pnpm content:import <dir>` or `pnpm content:export <dir>`, against the local database, or with `--remote` against production (then purge `posts` and `projects` as above). Import reads every `*.md` under the folder, validates each document with the API's own input schemas, renders it with `renderDocument` and writes it through `cf d1 raw`, in batches of statements under 120 KiB, each its own transaction; a single statement over that (a very long document) stops the import before it writes. It prints a line per file: written (`✓`), skipped (`-`) or invalid (`✗`, with the reasons). Export writes a posts folder and a projects folder, each file named by its slug and language (my-post.en.md).
 
 ## The format
 
@@ -135,7 +135,7 @@ A changed card (ADR-047) draws itself on a document's next save. To draw every c
 
 ## Exporting the database
 
-`wrangler d1 export` refuses a database with a virtual table, and the search index is one (ADR-046). Use D1 Time Travel to restore. For a SQL dump, either export with `--compatibility sqlite3_cli_only` (readable by the SQLite CLI, not importable into D1), or drop `search_index` and its six triggers, export, and apply the search migration's SQL again, which rebuilds the index from the translations.
+cf has no D1 export; run Wrangler once without installing it (`pnpm dlx wrangler d1 export <database> --remote --output <file>`). It refuses a database with a virtual table, and the search index is one (ADR-046). Use D1 Time Travel to restore. For a SQL dump, either export with `--compatibility sqlite3_cli_only` (readable by the SQLite CLI, not importable into D1), or drop `search_index` and its six triggers, export, and apply the search migration's SQL again, which rebuilds the index from the translations.
 
 ## Rate limiting is approximate
 
