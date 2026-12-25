@@ -3672,6 +3672,10 @@
       box-shadow var(--o-dur-spring) var(--o-ease-spring);
   }
 
+  .o-docref a + a {
+    margin-top: 12px;
+  }
+
   .o-docref a:hover {
     box-shadow: var(--o-shadow-slip);
     transform: translate(-2px, -2px);

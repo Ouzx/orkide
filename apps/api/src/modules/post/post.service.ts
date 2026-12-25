@@ -56,21 +56,23 @@ const toSummary = (
   };
 };
 
-/** The project a post is about, when it is published in the reader's locale. */
-const toProjectCard = (
-  project: DetailRow["project"],
+/** The published projects a post is about; one not translated into `locale` is left out. */
+const toProjectCards = (
+  projects: DetailRow["projects"],
   locale: Locale
-): ProjectCard | null => {
-  const translation = project?.translations[0];
-  return project?.status === "published" && translation
-    ? {
-        cover: project.cover ? toMedia(project.cover, locale) : null,
-        slug: translation.slug,
-        summary: translation.summary,
-        title: translation.title,
-      }
-    : null;
-};
+): ProjectCard[] =>
+  projects.flatMap(({ cover, translations: [translation] }) =>
+    translation
+      ? [
+          {
+            cover: cover ? toMedia(cover, locale) : null,
+            slug: translation.slug,
+            summary: translation.summary,
+            title: translation.title,
+          },
+        ]
+      : []
+  );
 
 /**
  * The series a post is a part of, in the reader's locale: its published parts there, numbered in
@@ -105,7 +107,7 @@ const toRecord = (row: AdminRow): PostRecord => ({
   coverMediaId: row.coverMediaId,
   createdAt: row.createdAt.toISOString(),
   id: row.id,
-  projectId: row.projectId,
+  projectIds: row.projects.map((project) => project.id),
   publishedAt: toIso(row.publishedAt),
   scheduledAt: toIso(row.scheduledAt),
   seriesId: row.seriesId,
@@ -160,7 +162,7 @@ export const getDetail = async (
     html: row.body.html,
     markdown: row.body.markdown,
     preview: toPreview(row.previews),
-    project: toProjectCard(row.project, locale),
+    projects: toProjectCards(row.projects, locale),
     seoDescription: translation.seoDescription,
     seoTitle: translation.seoTitle,
     series: toSeries(row.series, row.id),
@@ -185,7 +187,7 @@ const toWrite = (input: PostInput, previous?: PostRecord) => ({
   ...toPublication(input, previous),
   categoryId: input.categoryId ?? null,
   coverMediaId: input.coverMediaId ?? null,
-  projectId: input.projectId ?? null,
+  projectIds: input.projectIds,
   seriesId: input.seriesId ?? null,
   // A part's place only means something inside a series; the first part when none is given.
   seriesPosition: input.seriesId ? (input.seriesPosition ?? 1) : null,

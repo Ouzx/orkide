@@ -16,6 +16,7 @@ import { toast } from "sonner";
 
 import { api, parseResponse, queries, translationFor } from "../api.ts";
 import {
+  CheckList,
   DocumentForm,
   issuesFrom,
   newDraft,
@@ -69,7 +70,7 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
         post ?? {
           ...newDraft(locale),
           categoryId: null,
-          projectId: null,
+          projectIds: [],
           seriesId: null,
           seriesPosition: null,
         }
@@ -96,6 +97,7 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
         save.mutateAsync({
           ...draft,
           seriesPosition: draft.seriesId ? (draft.seriesPosition ?? 1) : null,
+          projectIds: [...draft.projectIds],
           tagIds: [...draft.tagIds],
           translations: [...draft.translations],
         })
@@ -118,26 +120,6 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
               {taxonomy.categories.map((category) => (
                 <option key={category.id} value={category.id}>
                   {named(category.translations)}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="post-project">
-              {m.admin_field_project({}, options)}
-            </Label>
-            <select
-              id="post-project"
-              value={draft.projectId ?? ""}
-              onChange={(event) =>
-                patch({ projectId: event.currentTarget.value || null })
-              }
-              className="o-input"
-            >
-              <option value="">{m.admin_none({}, options)}</option>
-              {projects.map((project) => (
-                <option key={project.id} value={project.id}>
-                  {translationFor(project.translations, locale)?.title}
                 </option>
               ))}
             </select>
@@ -181,6 +163,16 @@ const PostEditor = ({ post }: { readonly post: PostRecord | undefined }) => {
               />
             </div>
           </div>
+          <CheckList
+            legend={m.admin_field_projects({}, options)}
+            choices={projects.map((project) => ({
+              id: project.id,
+              name: translationFor(project.translations, locale)?.title ?? "",
+            }))}
+            picked={draft.projectIds}
+            disabled={!canSave}
+            onChange={(projectIds) => patch({ projectIds })}
+          />
         </>
       )}
     />

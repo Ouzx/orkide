@@ -25,7 +25,7 @@ Admin: a private, client-side app at /admin where the owner and editors manage c
 │   └── Account → the signed-in user's passkeys, added, listed and removed → apps/web/src/modules/admin/account/account-page.tsx#AccountPage
 ├── 6. The editor → one form for a post or a project, owning the whole draft (the page's own fields too), with a tab per language ← see [[docs/flows/rich-text]] → apps/web/src/modules/admin/components/document-form.tsx
 │   ├── Saved → the wire body is inferred from the API's own route types → apps/web/src/modules/admin/posts/post-editor-page.tsx
-│   ├── A post's sidebar → its category, the project it is about and its series with a part number, each a select with none by default → apps/web/src/modules/admin/posts/post-editor-page.tsx#PostEditor
+│   ├── A post's sidebar → its category and its series with a part number, each a select with none by default, and the projects it is about, checked in a list as tags are (ADR-050) → apps/web/src/modules/admin/posts/post-editor-page.tsx#PostEditor
 │   ├── Preview → under Save, for the open tab's saved translation, opens the public page in a new tab ← see [[docs/flows/publishing]] → apps/web/src/modules/admin/components/document-form.tsx#PreviewButton
 │   ├── Field problems → the API's issues keyed by path, shown beside the field → apps/web/src/modules/admin/components/document-form.tsx#issuesFrom
 │   ├── The body → the Tiptap editor; inside a code block the toolbar adds a language select, inside a table its row and column tools → apps/web/src/modules/admin/editor/rich-text-editor.tsx

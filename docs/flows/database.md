@@ -22,14 +22,18 @@ Legend: ① must read
 │   ├── A snapshot of it → packages/db/migrations/20261001132854_init/snapshot.json
 │   ├── Site blocks → packages/db/migrations/20261018113223_site_block/migration.sql
 │   ├── And its snapshot → packages/db/migrations/20261018113223_site_block/snapshot.json
-│   ├── A post's project → `post.project_id`, nullable, set to null when the project is deleted (ADR-039) → packages/db/migrations/20261201231743_post_project/migration.sql
+│   ├── A post's first project column → `post.project_id`, unused since ADR-050 and kept, since dropping it rebuilds `post` → packages/db/migrations/20261201231743_post_project/migration.sql
 │   ├── And its snapshot → packages/db/migrations/20261201231743_post_project/snapshot.json
 │   ├── Link previews → `link_preview`, one row per document and locale (ADR-047) → packages/db/migrations/20261202015932_link_preview/migration.sql
 │   ├── And its snapshot → packages/db/migrations/20261202015932_link_preview/snapshot.json
 │   ├── ① Search → the FTS5 index and its triggers, hand-written in a custom migration (`db:generate --custom`) because Drizzle cannot model a virtual table (ADR-046) ← see [[docs/flows/search]] → packages/db/migrations/20261202015933_search/migration.sql
 │   ├── And its snapshot → unchanged from the one before, since the schema did not change → packages/db/migrations/20261202015933_search/snapshot.json
 │   ├── Series → `series` and `series_translation`, `post.series_id` (set to null when the series is deleted) and `post.series_position` (ADR-041) → packages/db/migrations/20261202020326_series/migration.sql
-│   └── And its snapshot → packages/db/migrations/20261202020326_series/snapshot.json
+│   ├── And its snapshot → packages/db/migrations/20261202020326_series/snapshot.json
+│   ├── A post's projects → `post_project`, a row for each, deleted with either side (ADR-050) → packages/db/migrations/20261225112601_post_projects/migration.sql
+│   ├── And its snapshot → packages/db/migrations/20261225112601_post_projects/snapshot.json
+│   ├── ① Each post's one project copied into it → by hand in a custom migration, as Drizzle generates no data → packages/db/migrations/20261225112602_post_projects_backfill/migration.sql
+│   └── And its snapshot → packages/db/migrations/20261225112602_post_projects_backfill/snapshot.json
 ├── 6. Applied → locally with `db:migrate:local`, remotely with `db:migrate:remote`; the API's Workers Builds command (set in the dashboard, not in the repo) runs it before every deploy, a manual `deploy` does not ← see [[docs/flows/ci-deploy]] → apps/api/package.json
 │   └── Through cf → `cf d1 migrations apply` with Drizzle's folder per migration, and `cf d1 raw --batch` for SQL, which travels as one argument: statements go in batches under Linux's 128 KiB limit for one → apps/api/scripts/d1.ts#query
 └── 7. Tested → every API test file gets its own storage, migrated once and emptied before each test ← see [[docs/flows/testing]] → apps/api/vitest.config.ts

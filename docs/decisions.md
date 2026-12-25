@@ -68,8 +68,10 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-047 · ① Link previews drawn by the Images binding in a queue job → apps/api/src/modules/preview/preview.card.ts#drawCard
 ├── Big screens, 2026-12-02
 │   └── ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site → apps/web/src/shared/site.ts#scaleUp
-└── The cf CLI, 2026-12-17
-    └── ADR-049 · ① `cloudflare.config.ts` per mode, deployed with `cf` (supersedes ADR-002) → apps/api/cloudflare.config.ts
+├── The cf CLI, 2026-12-17
+│   └── ADR-049 · ① `cloudflare.config.ts` per mode, deployed with `cf` (supersedes ADR-002) → apps/api/cloudflare.config.ts
+└── A post's projects, 2026-12-25
+    └── ADR-050 · A post can reference several projects (extends ADR-039) → packages/db/src/schema/content.ts#postProject
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -311,6 +313,7 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** a post often writes about one of the portfolio's projects, and the two pages could not link to each other except by hand in the body.
 - **Decision:** `post.project_id` is a nullable reference to `project`, set to null when the project is deleted. The post's detail carries the project's card (`project`: slug, title, summary, cover) only when that project is published in the same language. The posts about a project come from the existing list endpoint with `?project=<slug>`, so they share its pagination and its cache, and only a published project matches. Caching stays coarse: a response is tagged with the data it shows, so a post's API response and page carry `projects` as well as `posts`, and a project's page carries `posts`. Any post write, cron publication or deletion therefore purges every project page, and any project write every post page, whatever the old or new reference.
 - **Consequences:** no per-document tags were needed, and a reference that changes purges both the old and the new project's page. The cost is broader purges, cheap at a portfolio's size. The admin's post editor has a project picker (none by default). One project per post; several would need a join table.
+- **Superseded in part** on 2026-12-25 by ADR-050: a post references any number of projects, through that join table. The caching stands.
 
 ## ADR-040 · Tables, callouts, collapsible sections, footnotes and videos, with Markdown both ways
 
@@ -371,3 +374,10 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Context:** `cf` 1.0 shipped on 2026-12-08, and the Cloudflare Vite plugin 2 and the Astro adapter 15 read only its `cloudflare.config.ts`. The plugin fills `.dev.vars` values only into bindings the config declares with `bindings.secret()`, and never overrides a text value. `cf deploy` refuses while a declared secret is unset on the Worker and keeps the ones the config leaves out. A preview serves the config recorded in the build output, not the config file.
 - **Decision:** each Worker has a typed `cloudflare.config.ts` (the `wrangler.jsonc` files are gone) and builds through the Vite plugin 2 or the Astro adapter 15. The API's config is a function of the mode. In `production`, the mode `vite build` records, its local values are text and its only declared secret is `BETTER_AUTH_SECRET`, which the API cannot start without and a first deploy can carry with `--secrets-file`. Every other mode (`vite dev`, Vitest, cf's own commands, the `e2e` build) declares every secret and takes `ENVIRONMENT`, `LOG_LEVEL` and `BETTER_AUTH_URL` from `.dev.vars` too. The API's `preview` rebuilds it in the `e2e` mode. Both apps deploy with `cf deploy --prebuilt --mode production`, which refuses a build recorded in any other mode, so the `e2e` build a local preview leaves in `.cloudflare/output` cannot ship. D1 migrations and SQL go through `apps/api/scripts/d1.ts` (`cf d1 migrations apply`, `cf d1 raw --batch`).
 - **Consequences:** the other secrets are typed by hand (`apps/api/src/secrets.d.ts`) and put with `cf workers secrets update`. A deploy without `--mode` skips the mode check, so every deploy goes through the apps' `deploy` script, the Workers Builds deploy commands included. cf takes SQL only as one argument, so `d1.ts` sends statements in batches under Linux's 128 KiB limit for one, each batch its own transaction, and refuses a single statement over it. The entrypoint stays a path, because `d1.ts` imports the config in Node, which refuses cf's typed-entrypoint import: the Worker's own `exports` are untyped, and the tests cast `exports.default`. Local state moved from `.wrangler/state` to `.cloudflare/state`, in the same layout. cf has no `tail` and no D1 export: `cf observability tail` and a one-off Wrangler cover them ([[docs/operations]]). The Durable Object is declared through `exports` instead of Wrangler's migrations; the first deploy checks that it keeps its storage (roadmap #9).
+
+## ADR-050 · A post can reference several projects
+
+- **Context:** a post can be about more than one project (a template and the site derived from it), and ADR-039 gave it room for one.
+- **Decision:** the references are rows of `post_project`, the same shape as `post_tag`, deleted with either side. A post's detail carries `projects`, the published ones in the request's language, in the order the portfolio lists them, so no order is stored or edited. The admin picks them with the same checkboxes as tags (`CheckList`), and a Markdown file names them as `projects: ["a", "b"]`; `project: a`, from files exported before, still reads.
+- **Decision, the old column stays:** a second migration copies each `post.project_id` into the new table, and nothing reads or writes the column after that. Dropping it would make SQLite rebuild `post`, as the column is a foreign key, and dropping the old `post` on the way cascades to its translations.
+- **Consequences:** the API's `project` and `projectId` are gone, so a client of its own must move to `projects` and `projectIds`. A push deploys the two Workers minutes apart: until the API is live, the new page shows no projects.

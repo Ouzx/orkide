@@ -287,17 +287,22 @@ describe("posts", () => {
 });
 
 /** Creates a project as the owner, in English only, and returns its id. */
-const createProject = async (cookie: string, status: string) => {
+const createProject = async (
+  cookie: string,
+  status: string,
+  { featured = false, slug = `plant-${status}` } = {}
+) => {
   const response = await jsonRequest(
     "/api/admin/projects",
     "POST",
     {
+      featured,
       status,
       translations: [
         {
           content: paragraph("A project."),
           locale: "en",
-          slug: `plant-${status}`,
+          slug,
           summary: "What it does.",
           title: `Plant (${status})`,
         },
@@ -309,55 +314,70 @@ const createProject = async (cookie: string, status: string) => {
   return id;
 };
 
-/** Creates the sample post about `projectId` and returns its id. */
-const createPostAbout = async (cookie: string, projectId: string) => {
+/** Creates the sample post about `projectIds` and returns its record. */
+const createPostAbout = async (cookie: string, projectIds: string[]) => {
   const response = await jsonRequest(
     "/api/admin/posts",
     "POST",
-    postInput({ projectId }),
+    postInput({ projectIds }),
     { cookie }
   );
-  return response.json<{ id: string; projectId: string | null }>();
+  return response.json<{ id: string; projectIds: string[] }>();
 };
 
-describe("a post about a project", () => {
-  it("carries the project's card and is listed under the project", async () => {
+describe("a post about projects", () => {
+  it("carries each project's card and is listed under each", async () => {
     const { cookie } = await signInAs("owner");
-    const project = await createProject(cookie, "published");
-    await createPostAbout(cookie, project);
+    const plant = await createProject(cookie, "published");
+    const pump = await createProject(cookie, "published", {
+      featured: true,
+      slug: "pump",
+    });
+    await createPostAbout(cookie, [plant, pump]);
 
     const detail = await request("/api/posts/hello-edge?locale=en");
-    const about = await fetchPage(
+    const aboutPlant = await fetchPage(
       "/api/posts?locale=en&project=plant-published"
     );
-    // The project is not translated into Turkish, so the Turkish post shows none.
-    const inTurkish = await getJson<{ project: unknown }>(
+    const aboutPump = await fetchPage("/api/posts?locale=en&project=pump");
+    // The projects are not translated into Turkish, so the Turkish post shows none.
+    const inTurkish = await getJson<{ projects: unknown }>(
       "/api/posts/merhaba-uc?locale=tr"
     );
 
-    expect(inTurkish.project).toBeNull();
+    expect(inTurkish.projects).toStrictEqual([]);
     expect(detail.headers.get("cache-tag")).toBe("posts,projects");
+    // In the portfolio's order: the featured one first.
     await expect(detail.json()).resolves.toMatchObject({
-      project: {
-        cover: null,
-        slug: "plant-published",
-        summary: "What it does.",
-        title: "Plant (published)",
-      },
+      projects: [
+        { slug: "pump" },
+        {
+          cover: null,
+          slug: "plant-published",
+          summary: "What it does.",
+          title: "Plant (published)",
+        },
+      ],
     });
-    expect(about.items.map((item) => item.slug)).toStrictEqual(["hello-edge"]);
+    expect(aboutPlant.items.map((item) => item.slug)).toStrictEqual([
+      "hello-edge",
+    ]);
+    expect(aboutPump.items.map((item) => item.slug)).toStrictEqual([
+      "hello-edge",
+    ]);
   });
 
-  it("hides a project readers cannot see, and loses it when it is deleted", async () => {
+  it("hides a project readers cannot see, and loses only the one deleted", async () => {
     const { cookie } = await signInAs("owner");
-    const project = await createProject(cookie, "draft");
-    const { id, projectId } = await createPostAbout(cookie, project);
+    const draft = await createProject(cookie, "draft");
+    const plant = await createProject(cookie, "published");
+    const { id, projectIds } = await createPostAbout(cookie, [draft, plant]);
 
-    const onDraft = await getJson<{ project: unknown }>(
+    const onDraft = await getJson<{ projects: { slug: string }[] }>(
       "/api/posts/hello-edge?locale=en"
     );
     const listed = await fetchPage("/api/posts?locale=en&project=plant-draft");
-    await request(`/api/admin/projects/${project}`, {
+    await request(`/api/admin/projects/${draft}`, {
       headers: { cookie, origin: ORIGIN },
       method: "DELETE",
     });
@@ -365,10 +385,35 @@ describe("a post about a project", () => {
       headers: { cookie },
     });
 
-    expect(projectId).toBe(project);
-    expect(onDraft.project).toBeNull();
+    expect(projectIds.toSorted()).toStrictEqual([draft, plant].toSorted());
+    expect(onDraft.projects.map((project) => project.slug)).toStrictEqual([
+      "plant-published",
+    ]);
     expect(listed.items).toStrictEqual([]);
-    await expect(record.json()).resolves.toMatchObject({ projectId: null });
+    await expect(record.json()).resolves.toMatchObject({ projectIds: [plant] });
+  });
+
+  it("changes its projects when it is saved again", async () => {
+    const { cookie } = await signInAs("owner");
+    const plant = await createProject(cookie, "published");
+    const pump = await createProject(cookie, "published", { slug: "pump" });
+    const { id } = await createPostAbout(cookie, [plant]);
+
+    const saved = await jsonRequest(
+      `/api/admin/posts/${id}`,
+      "PUT",
+      postInput({ projectIds: [pump] }),
+      { cookie }
+    );
+    const emptied = await jsonRequest(
+      `/api/admin/posts/${id}`,
+      "PUT",
+      postInput(),
+      { cookie }
+    );
+
+    await expect(saved.json()).resolves.toMatchObject({ projectIds: [pump] });
+    await expect(emptied.json()).resolves.toMatchObject({ projectIds: [] });
   });
 });
 
