@@ -61,8 +61,8 @@ const recordTimestamps = {
 const postFieldsSchema = models.insert.post.pick({ status: true }).extend({
   categoryId: idSchema.nullish(),
   coverMediaId: idSchema.nullish(),
-  /** The project the post is about. */
-  projectId: idSchema.nullish(),
+  /** The projects the post is about. */
+  projectIds: z.array(idSchema).max(20).default([]),
   scheduledAt: z.coerce.date().nullish(),
   /** The series the post is a part of, and its place in it (parts are read in this order). */
   seriesId: idSchema.nullish(),
@@ -98,7 +98,6 @@ export const postRecordSchema = postFieldsSchema.extend({
   ...recordTimestamps,
   categoryId: idSchema.nullable(),
   coverMediaId: idSchema.nullable(),
-  projectId: idSchema.nullable(),
   seriesId: idSchema.nullable(),
   seriesPosition: z.number().int().nullable(),
   status: models.select.post.shape.status,
@@ -142,7 +141,7 @@ export const documentDetailSchema = documentSummarySchema.extend({
   updatedAt: isoDateSchema,
 });
 
-/** The project a post is about, as the post's page links to it. */
+/** A project a post is about, as the post's page links to it. */
 export const projectCardSchema = documentSummarySchema.pick({
   cover: true,
   slug: true,
@@ -172,8 +171,8 @@ export const postDetailSchema = documentDetailSchema.extend({
     .object({ image: z.string().nullable(), name: z.string() })
     .nullable(),
   category: termSchema.nullable(),
-  /** The published project the post is about, in the same locale; `null` when there is none. */
-  project: projectCardSchema.nullable(),
+  /** The published projects the post is about, in the same locale and in the portfolio's order. */
+  projects: z.array(projectCardSchema),
   /** The series the post is a part of (`position` is this post's), in the same locale; else `null`. */
   series: postSeriesSchema.nullable(),
 });

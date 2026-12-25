@@ -78,7 +78,10 @@ export const post = defineTable(
     authorId: ref().references(() => user.id, { onDelete: "set null" }),
     categoryId: ref().references(() => category.id, { onDelete: "set null" }),
     coverMediaId: ref().references(() => media.id, { onDelete: "set null" }),
-    /** The project this post is about, if any. */
+    /**
+     * Unused since `post_project` (ADR-050). Kept, as SQLite can only drop a referencing column by
+     * rebuilding the table, and dropping `post` would cascade to its translations.
+     */
     projectId: ref().references(() => project.id, { onDelete: "set null" }),
     /** The series the post is a part of, if any, and its place in it (1 is the first part). */
     seriesId: ref().references(() => series.id, { onDelete: "set null" }),
@@ -89,7 +92,6 @@ export const post = defineTable(
   (table) => [
     index("post_status_published_idx").on(table.status, table.publishedAt),
     index("post_category_idx").on(table.categoryId),
-    index("post_project_idx").on(table.projectId),
     index("post_series_idx").on(table.seriesId, table.seriesPosition),
   ]
 );
@@ -121,6 +123,23 @@ export const postTag = defineTable(
   (table) => [
     primaryKey({ columns: [table.postId, table.tagId] }),
     index("post_tag_tag_idx").on(table.tagId),
+  ]
+);
+
+/** The projects a post is about. */
+export const postProject = defineTable(
+  "post_project",
+  {
+    postId: ref()
+      .notNull()
+      .references(() => post.id, { onDelete: "cascade" }),
+    projectId: ref()
+      .notNull()
+      .references(() => project.id, { onDelete: "cascade" }),
+  },
+  (table) => [
+    primaryKey({ columns: [table.postId, table.projectId] }),
+    index("post_project_project_idx").on(table.projectId),
   ]
 );
 

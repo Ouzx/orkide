@@ -104,6 +104,42 @@ export const FieldError = ({
     </p>
   ) : null;
 
+/** Picks any number of things by their boxes; nothing when there is nothing to pick from. */
+export const CheckList = ({
+  legend,
+  choices,
+  picked,
+  disabled,
+  onChange,
+}: {
+  readonly legend: string;
+  readonly choices: readonly { readonly id: string; readonly name: string }[];
+  readonly picked: readonly string[];
+  readonly disabled: boolean;
+  readonly onChange: (picked: string[]) => void;
+}) => {
+  const checked = new Set(picked);
+  return choices.length > 0 ? (
+    <fieldset className="space-y-2">
+      <legend className="o-label mb-1">{legend}</legend>
+      {choices.map(({ id, name }) => (
+        <label key={id} className="flex items-center gap-2 text-sm">
+          <Checkbox
+            checked={checked.has(id)}
+            disabled={disabled}
+            onCheckedChange={(next) =>
+              onChange(
+                next ? [...picked, id] : picked.filter((each) => each !== id)
+              )
+            }
+          />
+          {name}
+        </label>
+      ))}
+    </fieldset>
+  ) : null;
+};
+
 const TranslationFields = ({
   translation,
   index,
@@ -448,7 +484,8 @@ export const DocumentForm = <D extends DocumentDraft>({
   const kept = useKeptDraft({
     key: draftKey,
     onRestore: (value) => {
-      setDraft(value);
+      // A copy kept before the form gained a field takes that field from the document.
+      setDraft({ ...initial, ...value });
       setRevision((current) => current + 1);
     },
     saved,
@@ -477,7 +514,6 @@ export const DocumentForm = <D extends DocumentDraft>({
     ? ["draft", "published", "scheduled", "archived"]
     : ["draft", "archived"];
 
-  const selectedTags = new Set(draft.tagIds);
   const statusOptions = statuses.includes(draft.status)
     ? statuses
     : [draft.status, ...statuses];
@@ -622,35 +658,13 @@ export const DocumentForm = <D extends DocumentDraft>({
 
             <Panel title={m.admin_section_organization({}, options)}>
               {renderSidebar?.(draft, patchFields)}
-              {tags.length > 0 ? (
-                <fieldset className="space-y-2">
-                  <legend className="o-label mb-1">
-                    {m.admin_field_tags({}, options)}
-                  </legend>
-                  {tags.map((tag) => {
-                    const checked = selectedTags.has(tag.id);
-                    return (
-                      <label
-                        key={tag.id}
-                        className="flex items-center gap-2 text-sm"
-                      >
-                        <Checkbox
-                          checked={checked}
-                          disabled={!canSave}
-                          onCheckedChange={(next) =>
-                            patch({
-                              tagIds: next
-                                ? [...draft.tagIds, tag.id]
-                                : draft.tagIds.filter((id) => id !== tag.id),
-                            })
-                          }
-                        />
-                        {tag.name}
-                      </label>
-                    );
-                  })}
-                </fieldset>
-              ) : null}
+              <CheckList
+                legend={m.admin_field_tags({}, options)}
+                choices={tags}
+                picked={draft.tagIds}
+                disabled={!canSave}
+                onChange={(tagIds) => patch({ tagIds })}
+              />
             </Panel>
           </fieldset>
         </aside>

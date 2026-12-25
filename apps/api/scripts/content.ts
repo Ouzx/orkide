@@ -150,6 +150,7 @@ const [
   postRows,
   postTranslationRows,
   postTagRows,
+  postProjectRows,
   projectRows,
   projectTranslationRows,
   projectTagRows,
@@ -161,10 +162,12 @@ const [
   "SELECT * FROM post",
   `SELECT post_id AS id, locale, slug, title, summary, content, seo_title, seo_description, updated_at FROM post_translation`,
   "SELECT post_id AS id, tag_id FROM post_tag",
+  "SELECT post_id AS id, project_id FROM post_project",
   "SELECT * FROM project",
   `SELECT project_id AS id, locale, slug, title, summary, content, seo_title, seo_description, updated_at FROM project_translation`,
   "SELECT project_id AS id, tag_id FROM project_tag",
 ]) as Row[][] as [
+  Row[],
   Row[],
   Row[],
   Row[],
@@ -288,6 +291,8 @@ const readDocuments = () => {
 
 /** A file's own document fields, with references resolved in its language. */
 const fieldsOf = (kind: Kind, own: Record<string, unknown>, locale: string) => {
+  // Files from before a post could have several name one under `project`.
+  const projects = own.projects ?? own.project ?? undefined;
   const shared = {
     coverMediaId: own.cover,
     publishedAt: own.publishedAt,
@@ -301,12 +306,14 @@ const fieldsOf = (kind: Kind, own: Record<string, unknown>, locale: string) => {
     ? {
         ...shared,
         categoryId: idBySlug(categoryRows, "category", locale, own.category),
-        projectId: idBySlug(
-          projectTranslationRows,
-          "project",
-          locale,
-          own.project
-        ),
+        projectIds:
+          projects === undefined
+            ? undefined
+            : [projects]
+                .flat()
+                .map((slug) =>
+                  idBySlug(projectTranslationRows, "project", locale, slug)
+                ),
         seriesId: idBySlug(seriesRows, "series", locale, own.series),
         seriesPosition: own.seriesPosition,
       }
@@ -398,7 +405,6 @@ const documentRow = (
   ...(kind === "post"
     ? {
         category_id: fields.categoryId ?? null,
-        project_id: fields.projectId ?? null,
         series_id: fields.seriesId ?? null,
         series_position: fields.seriesId ? (fields.seriesPosition ?? 1) : null,
       }
@@ -425,7 +431,7 @@ const assignments = (values: Record<string, unknown>) =>
     .join(", ");
 
 /**
- * The SQL that writes one document: its row and tags (a stored document's only behind a
+ * The SQL that writes one document: its row, tags and projects (a stored document's only behind a
  * translation's guard, so a new translation alone leaves them be), then each writable translation,
  * guarded on the `updated_at` the last import saw. Returns the statements and, per translation, the
  * index of its statement among them.
@@ -458,19 +464,27 @@ const documentStatements = (
   }
   const statements: string[] = [];
   const ownFields = !exists || guarded !== undefined;
+  /** What the document links to, by the name its table and column carry. */
+  const links = {
+    tag: input.tagIds,
+    ...("projectIds" in input ? { project: input.projectIds } : {}),
+  };
   if (!exists) {
     statements.push(
       `INSERT INTO ${kind} (id, ${Object.keys(row).join(", ")}, published_at) VALUES (${quote(id)}, ${Object.values(row).map(quote).join(", ")}, ${published});`
     );
   } else if (ownFields) {
     statements.push(
-      `UPDATE ${kind} SET ${assignments(row)}, published_at = ${published} WHERE id = ${quote(id)}${guard};`,
-      `DELETE FROM ${kind}_tag WHERE ${column} = ${quote(id)}${guard};`
+      `UPDATE ${kind} SET ${assignments(row)}, published_at = ${published} WHERE id = ${quote(id)}${guard};`
     );
   }
-  for (const tag of ownFields ? new Set(input.tagIds) : []) {
+  for (const [name, ids] of ownFields ? Object.entries(links) : []) {
     statements.push(
-      `INSERT INTO ${kind}_tag (${column}, tag_id) SELECT ${quote(id)}, ${quote(tag)} WHERE 1${guard};`
+      `DELETE FROM ${kind}_${name} WHERE ${column} = ${quote(id)}${guard};`,
+      ...[...new Set(ids)].map(
+        (linked) =>
+          `INSERT INTO ${kind}_${name} (${column}, ${name}_id) SELECT ${quote(id)}, ${quote(linked)} WHERE 1${guard};`
+      )
     );
   }
   const indexes = new Map<string, number>();
@@ -629,8 +643,14 @@ const exportFiles = () => {
                 slugById(categoryRows, document.category_id, locale)
               ),
               ...line(
-                "project",
-                slugById(projectTranslationRows, document.project_id, locale)
+                "projects",
+                postProjectRows.flatMap((row) => {
+                  const slug =
+                    row.id === document.id
+                      ? slugById(projectTranslationRows, row.project_id, locale)
+                      : null;
+                  return slug === null ? [] : [slug];
+                })
               ),
               ...line(
                 "series",

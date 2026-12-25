@@ -1,5 +1,5 @@
 import { db, generateId } from "@orkide/db";
-import { post, postTag, postTranslation } from "@orkide/db/schema";
+import { post, postProject, postTag, postTranslation } from "@orkide/db/schema";
 import type { Locale } from "@orkide/i18n";
 import { and, eq, lte, sql } from "drizzle-orm";
 
@@ -54,7 +54,7 @@ export const listPublished = ({
       ...(tag ? { tags: { translations: { locale, slug: tag } } } : {}),
       ...(project
         ? {
-            project: {
+            projects: {
               status: "published",
               translations: { locale, slug: project },
             },
@@ -91,8 +91,15 @@ export const findDetail = async (locale: Locale, match: DetailMatch) => {
         attachments: { with: localized(locale) },
         author: { columns: { image: true, name: true } },
         previews: { columns: { key: true }, where: { locale } },
-        project: {
-          columns: { status: true },
+        projects: {
+          columns: {},
+          // As the portfolio lists them.
+          orderBy: (table, { asc, desc }) => [
+            desc(table.featured),
+            asc(table.position),
+            desc(table.publishedAt),
+          ],
+          where: { status: "published" },
           with: {
             cover: { with: localized(locale) },
             translations: {
@@ -143,6 +150,7 @@ export const listAll = () =>
   db.query.post.findMany({
     orderBy: { updatedAt: "desc" },
     with: {
+      projects: { columns: { id: true } },
       tags: { columns: { id: true } },
       translations: { columns: { html: false, markdown: false } },
     },
@@ -152,20 +160,26 @@ export const findById = (id: string) =>
   db.query.post.findFirst({
     where: { id },
     with: {
+      projects: { columns: { id: true } },
       tags: { columns: { id: true } },
       translations: { columns: { html: false, markdown: false } },
     },
   });
 
 export type PostWrite = Required<
-  Omit<typeof post.$inferInsert, "id" | "authorId" | "createdAt" | "updatedAt">
+  Omit<
+    typeof post.$inferInsert,
+    "id" | "authorId" | "projectId" | "createdAt" | "updatedAt"
+  >
 > & {
   readonly authorId?: string | null;
+  readonly projectIds: readonly string[];
   readonly tagIds: readonly string[];
   readonly translations: readonly RenderedTranslation[];
 };
 
 const childRows = (postId: string, input: PostWrite) => ({
+  projects: input.projectIds.map((projectId) => ({ postId, projectId })),
   tags: input.tagIds.map((tagId) => ({ postId, tagId })),
   translations: input.translations.map((translation) => ({
     ...translation,
@@ -174,7 +188,7 @@ const childRows = (postId: string, input: PostWrite) => ({
 });
 
 /**
- * Creates a post with its translations and tags in one atomic D1 batch
+ * Creates a post with its translations, tags and projects in one atomic D1 batch
  * (D1 has no interactive transactions; a batch is a single implicit transaction).
  */
 export const create = async (input: PostWrite): Promise<string> => {
@@ -184,15 +198,19 @@ export const create = async (input: PostWrite): Promise<string> => {
     db.insert(post).values({ ...input, id }),
     db.insert(postTranslation).values(rows.translations),
     ...(rows.tags.length > 0 ? [db.insert(postTag).values(rows.tags)] : []),
+    ...(rows.projects.length > 0
+      ? [db.insert(postProject).values(rows.projects)]
+      : []),
   ]);
   return id;
 };
 
-/** Replaces a post's fields, translations and tags atomically. */
+/** Replaces a post's fields, translations, tags and projects atomically. */
 export const update = async (id: string, input: PostWrite): Promise<void> => {
   const rows = childRows(id, input);
   const {
     authorId: _authorId,
+    projectIds: _projectIds,
     tagIds: _tagIds,
     translations: _translations,
     ...fields
@@ -203,6 +221,10 @@ export const update = async (id: string, input: PostWrite): Promise<void> => {
     db.insert(postTranslation).values(rows.translations),
     db.delete(postTag).where(eq(postTag.postId, id)),
     ...(rows.tags.length > 0 ? [db.insert(postTag).values(rows.tags)] : []),
+    db.delete(postProject).where(eq(postProject.postId, id)),
+    ...(rows.projects.length > 0
+      ? [db.insert(postProject).values(rows.projects)]
+      : []),
   ]);
 };
 

@@ -32,7 +32,7 @@ const path = localizeHref(`/blog/${post.slug}`, options);
 if (preview) {
   previewPage(Astro);
 } else {
-  // The page shows the project the post is about, so a project write purges it too.
+  // The page shows the projects the post is about, so a project write purges it too.
   cachePage(Astro, "posts", "projects");
 }
 // `<url>.md` and `Accept: text/markdown` (rewritten by the middleware) get the Markdown variant.
@@ -40,6 +40,8 @@ if (markdown && !preview) {
   return markdownResponse(post, absoluteUrl(path));
 }
 const blogPath = localizeHref("/blog", options);
+// None from an API that isn't deployed yet: the two Workers go live minutes apart.
+const { projects = [] } = post;
 // The same URL also serves Markdown to clients that ask for it.
 Astro.response.headers.set("vary", "accept");
 ---
@@ -97,16 +99,20 @@ Astro.response.headers.set("vary", "accept");
         </li>
       )}
   </Fragment>
-  {post.project && (
-    <section slot="aside" class="o-docref" aria-labelledby="post-project">
-      <h2 id="post-project" class="o-label mt-0 mb-2.5">
-        {m.blog_project({}, options)}
+  {projects.length > 0 && (
+    <section slot="aside" class="o-docref" aria-labelledby="post-projects">
+      <h2 id="post-projects" class="o-label mt-0 mb-2.5">
+        {projects.length > 1
+          ? m.blog_projects({}, options)
+          : m.blog_project({}, options)}
       </h2>
-      <a href={localizeHref(`/portfolio/${post.project.slug}`, options)}>
-        <PlateArt seed={post.project.slug} />
-        <b>{post.project.title}</b>
-        <span>{post.project.summary}</span>
-      </a>
+      {projects.map((project) => (
+        <a href={localizeHref(`/portfolio/${project.slug}`, options)}>
+          <PlateArt seed={project.slug} />
+          <b>{project.title}</b>
+          <span>{project.summary}</span>
+        </a>
+      ))}
     </section>
   )}
   {post.series && (
