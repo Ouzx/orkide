@@ -1,3 +1,4 @@
+import type { Locale } from "@orkide/i18n";
 import hljs from "highlight.js/lib/core";
 import bash from "highlight.js/lib/languages/bash";
 import css from "highlight.js/lib/languages/css";
@@ -13,6 +14,7 @@ import typescript from "highlight.js/lib/languages/typescript";
 import xml from "highlight.js/lib/languages/xml";
 import yaml from "highlight.js/lib/languages/yaml";
 
+import { renderChart } from "./chart/render.ts";
 import { escapeHtml } from "./extensions.ts";
 
 /**
@@ -47,10 +49,19 @@ export const isHighlightable = (language: unknown): language is string =>
   highlighter.getLanguage(language) !== undefined;
 
 /**
- * A code block as HTML: highlighted when its language is known, otherwise plain escaped text.
+ * A code block as HTML: a `chart` block drawn as a chart (it throws on a mistake in the source),
+ * highlighted when its language is known, otherwise plain escaped text.
  * Focusable, so a keyboard can scroll a line wider than the sheet (like `.table-scroll`).
  */
-export const renderCodeBlock = (code: string, language: unknown): string =>
-  isHighlightable(language)
+export const renderCodeBlock = (
+  code: string,
+  language: unknown,
+  locale: Locale
+): string => {
+  if (language === "chart") {
+    return renderChart(code, locale);
+  }
+  return isHighlightable(language)
     ? `<pre tabindex="0"><code class="language-${language}">${highlighter.highlight(code, { ignoreIllegals: true, language }).value}</code></pre>`
     : `<pre tabindex="0"><code>${escapeHtml(code)}</code></pre>`;
+};

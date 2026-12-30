@@ -70,8 +70,10 @@ Architecture decision log: short dated records of what shapes the codebase, numb
 │   └── ADR-048 · An opt-in zoom past 1440px, on for Orkide's own site → apps/web/src/shared/site.ts#scaleUp
 ├── The cf CLI, 2026-12-17
 │   └── ADR-049 · ① `cloudflare.config.ts` per mode, deployed with `cf` (supersedes ADR-002) → apps/api/cloudflare.config.ts
-└── A post's projects, 2026-12-25
-    └── ADR-050 · A post can reference several projects (extends ADR-039) → packages/db/src/schema/content.ts#postProject
+├── A post's projects, 2026-12-25
+│   └── ADR-050 · A post can reference several projects (extends ADR-039) → packages/db/src/schema/content.ts#postProject
+└── Charts, 2026-12-30
+    └── ADR-051 · Charts written as data, drawn as SVG on save, without a library ← see [[docs/flows/charts]] → packages/content/src/chart/render.ts#renderChart
 ```
 
 Short, dated records of decisions that shape the codebase, numbered in order. Each entry: **context → decision → consequences**.
@@ -381,3 +383,11 @@ Short, dated records of decisions that shape the codebase, numbered in order. Ea
 - **Decision:** the references are rows of `post_project`, the same shape as `post_tag`, deleted with either side. A post's detail carries `projects`, the published ones in the request's language, in the order the portfolio lists them, so no order is stored or edited. The admin picks them with the same checkboxes as tags (`CheckList`), and a Markdown file names them as `projects: ["a", "b"]`; `project: a`, from files exported before, still reads.
 - **Decision, the old column stays:** a second migration copies each `post.project_id` into the new table, and nothing reads or writes the column after that. Dropping it would make SQLite rebuild `post`, as the column is a foreign key, and dropping the old `post` on the way cascades to its translations.
 - **Consequences:** the API's `project` and `projectId` are gone, so a client of its own must move to `projects` and `projectIds`. A push deploys the two Workers minutes apart: until the API is live, the new page shows no projects.
+
+## ADR-051 · Charts written as data, drawn as SVG on save, without a library
+
+- **Context:** posts showed charts as pictures: text too small on a phone, colours of no print, no values to point at, nothing for a screen reader but an alt text. Pages are HTML from the edge under a hashed CSP without inline styles, and must read without JavaScript, in feeds and as Markdown.
+- **Decision:** a chart is a fenced `chart` block: `key: value` lines and a Markdown table, readable as it stands and validated with the line of the first mistake. `renderDocument` draws it like any other block, as HTML with SVG in it. Everything across is a percentage and every letter is in pixels, so one drawing fits a phone and a wide column. Series are told apart by shape as well as colour; the four colours are tokens, checked in every pair for colour-blind readers and for contrast in both prints. The data is always there as a table. A script of about 4 kB adds pointing, the legend's switches and the drawing in; it and the styles are loaded by pages with a chart only.
+- **Turned down, a charting library:** the ones that draw in the browser (Recharts, ApexCharts, Chart.js) leave nothing without JavaScript or in a feed, and set inline styles. D3's scales and shapes would run on the server, but what is needed of them is a rounding step, a monotone curve and a dashed circle.
+- **Turned down in the format:** JSON (nobody reads it in a post's Markdown), a second scale on one plane, and more than four series, which no palette here keeps apart in every pair.
+- **Consequences:** the HTML of a chart is stored, 5 to 15 kB each, so a change to the drawing needs `db:rerender`, and a change to the skin does not. Existing documents render as before, unless one already holds a code block named `chart`, which now has to be a chart. A product that merges brings its own `series` tokens and `chart.css`. An uneven number of values is drawn evenly unless `x: scale` says otherwise.

@@ -8,6 +8,7 @@
  *   node scripts/rerender-documents.ts --remote   # production, then purge `posts` and `projects`
  */
 import { renderDocument } from "@orkide/content/render";
+import type { Locale } from "@orkide/i18n";
 
 import { query } from "./d1.ts";
 
@@ -21,7 +22,7 @@ if (target !== "--local" && target !== "--remote") {
 
 interface Row {
   readonly id: string;
-  readonly locale: string;
+  readonly locale: Locale;
   readonly content: string;
   readonly html: string;
   readonly markdown: string;
@@ -40,7 +41,7 @@ const statements = (["post", "project"] as const).flatMap((kind) => {
     [target]
   ) as unknown as [Row[]];
   return rows.flatMap((row) => {
-    const next = renderDocument(JSON.parse(row.content));
+    const next = renderDocument(JSON.parse(row.content), row.locale);
     const unchanged =
       next.html === row.html &&
       next.markdown === row.markdown &&

@@ -34,3 +34,6 @@ design/incoming/
 
 # Turborepo
 .turbo
+
+# Written beside the e2e fixtures by the content import
+.content-state.json

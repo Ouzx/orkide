@@ -11,6 +11,8 @@ import { documentAlternates, formatDate } from "@/shared/lib/i18n.ts";
 import { sheetNumber } from "@/shared/lib/sheet.ts";
 import MediaImage from "@/shared/media/MediaImage.astro";
 
+import chartStyles from "@orkide/ui/chart.css?url";
+
 /**
  * A post or project page: a detail sheet. Its drawing block, the title and summary, the cover, a
  * contents column built from the body's sections, a reading scale bar, the body and its tags.
@@ -47,6 +49,9 @@ const kind = m.sheet_detail({}, options);
 /** The cover as a link-preview image: only when it is an image (a cover can be a video). */
 const cover =
   document.cover && !isVideo(document.cover) ? document.cover : undefined;
+
+/** Only a page with a chart asks for the charts' styles and script. */
+const charts = document.html.includes('<figure class="chart ');
 
 /** The body's sections, numbered like callouts; each heading gets an id for the contents. */
 const contents: { id: string; text: string }[] = [];
@@ -185,6 +190,7 @@ const html = document.html.replaceAll(
         data-document
         data-play={m.doc_play_video({}, options)}
       >
+        {charts && <link rel="stylesheet" href={chartStyles} />}
         <!-- Server-rendered from validated Tiptap JSON (allow-listed nodes, marks and link protocols). -->
         <div class="prose-orkide" set:html={html} />
 
@@ -261,6 +267,11 @@ const html = document.html.replaceAll(
       facade.replaceWith(frame);
       frame.focus();
     });
+  }
+
+  if (body?.querySelector("figure.chart")) {
+    const { enhanceCharts } = await import("@/shared/media/chart.ts");
+    enhanceCharts(body);
   }
 
   const links = [...document.querySelectorAll<HTMLElement>("[data-contents]")];

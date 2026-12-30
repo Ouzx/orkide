@@ -26,6 +26,10 @@ export const tokens = {
       shade: "rgba(3, 16, 42, 0.3)",
       lamp: "rgba(186, 232, 255, 0.95)",
       exposure: "rgba(150, 200, 255, 0.08)",
+      "series-1": "#FF7A61",
+      "series-2": "#DCE9FB",
+      "series-3": "#7CCFB5",
+      "series-4": "#F5C870",
     },
     white: {
       paper: "#F2F5F9",
@@ -50,6 +54,10 @@ export const tokens = {
       shade: "rgba(13, 58, 115, 0.14)",
       lamp: "rgba(70, 150, 255, 0.55)",
       exposure: "rgba(22, 76, 143, 0.035)",
+      "series-1": "#D8452B",
+      "series-2": "#164C8F",
+      "series-3": "#2F896C",
+      "series-4": "#684405",
     },
   },
   duration: {

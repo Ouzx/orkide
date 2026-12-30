@@ -744,6 +744,9 @@ importers:
       '@orkide/db':
         specifier: workspace:*
         version: link:../db
+      '@orkide/i18n':
+        specifier: workspace:*
+        version: link:../i18n
       '@tiptap/core':
         specifier: 'catalog:'
         version: 3.35.2(@tiptap/pm@3.35.2)

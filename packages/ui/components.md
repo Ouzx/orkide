@@ -23,6 +23,7 @@ Components of the Blueprint skin: every part of the kit with its classes, varian
 ├── Inner pages
 │   ├── Page head → crumbs, the drawing-number block and the title → apps/web/src/shared/components/PageHeader.astro
 │   ├── Detail sheet → a side column (key plan, a referenced plate), the body, a scale bar and the pager → apps/web/src/shared/components/DocumentArticle.astro
+│   ├── Charts → a document's `chart` blocks: marks in the four `series` colours and shapes, ringed in the sheet, a slip with the values at the pointer ← see [[docs/flows/charts]] → packages/ui/src/styles/chart.css
 │   ├── Empty and error sheets → a NOT ISSUED or VOID stamp → apps/web/src/shared/components/ErrorPanel.astro, apps/web/src/shared/components/EmptyState.astro
 │   └── Load sequence → every sheet's header arrives as the page loads, in CSS
 ├── Page changes → cross-document view transitions, directed by the pre-paint head script → packages/ui/src/styles/motion.css, apps/web/src/shared/theme/theme-script.ts

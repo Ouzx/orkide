@@ -8,6 +8,7 @@
   ],
   "exports": {
     "./globals.css": "./src/styles/globals.css",
+    "./chart.css": "./src/styles/chart.css",
     "./lib/*": "./src/lib/*.ts",
     "./shadcn/*": "./src/shadcn/*.tsx",
     "./tokens/*": "./src/tokens/*.ts",
