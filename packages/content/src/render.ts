@@ -28,6 +28,9 @@ export interface RenderedDocument {
   readonly readingTimeMinutes: number;
 }
 
+/** A chart is looked at, not read: its source is no part of the reading time. */
+const CHART = /^(?<fence>`{3,})chart\n[\s\S]*?\n\k<fence>$/gmu;
+
 const WORD = /[\p{L}\p{N}]+(?:['’-][\p{L}\p{N}]+)*/gu;
 
 /** Rounded-up reading time, never below one minute. */
@@ -137,5 +140,9 @@ export const renderDocument = (
           )
           .join("")}</ol></section>`;
   const text = toMarkdown(document);
-  return { html, markdown: text, readingTimeMinutes: readingTime(text) };
+  return {
+    html,
+    markdown: text,
+    readingTimeMinutes: readingTime(text.replaceAll(CHART, "")),
+  };
 };

@@ -545,6 +545,16 @@ describe("a chart in a document", () => {
     expect(markdown).toBe(source);
   });
 
+  it("takes no time to read", () => {
+    const rows = Array.from({ length: 400 }, (_, i) => `| row ${i} | ${i} |`);
+    const long = chart("bars", `| a | b |\n${rows.join("\n")}`);
+    const { readingTimeMinutes } = renderDocument(
+      fromMarkdown(`Before.\n\n\`\`\`chart\n${long}\n\`\`\`\n\nAfter.`)
+    );
+
+    expect(readingTimeMinutes).toBe(1);
+  });
+
   it("stops a document whose chart has a mistake", () => {
     expect(() =>
       renderDocument(fromMarkdown("```chart\ntype: pie\n```"))
