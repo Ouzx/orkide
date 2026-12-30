@@ -73,4 +73,4 @@ There is no second scale on one plane: where two lines cross would then be a cho
 
 The class contract a skin styles: `chart` (with `chart-<type>` and `chart-stacked`), `chart-title`, `chart-note`, `chart-legend`, `chart-panel`, `chart-rows` › `chart-row` › `chart-label` and `chart-marks`, `chart-plane`, `chart-ring`, `chart-data`, and in the SVG `s1` to `s4` on every mark of a series. The script adds `chart-tip`, `chart-band` and the states `is-on`, `is-dim`, `is-off`, `is-waiting`, `is-drawing`.
 
-A product brings its own `chart.css` and its own four `series` colours. Check them in every theme: every pair at ΔE 8 or more for colour-blind readers (OKLab × 100, Machado 2009) and 15 or more otherwise, 3:1 on the sheet. The file stays out of the cascade layers, since it loads after the kit.
+A product brings its own `chart.css` and its own four `series` colours. Check them in every theme: every pair at ΔE 8 or more for red-green colour-blind readers (OKLab × 100, Machado 2009) and 15 or more otherwise, 3:1 on the sheet. The file stays out of the cascade layers, since it loads after the kit.
