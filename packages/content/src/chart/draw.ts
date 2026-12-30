@@ -32,14 +32,28 @@ export const attribute = (text: string) =>
 
 export const round = (value: number) => Math.round(value * 100) / 100;
 
+/** Number formats by what they were asked for: making one costs far more CPU than using it. */
+const formats = new Map<string, Intl.NumberFormat>();
+
+const format = (
+  value: number,
+  locale: string,
+  options: Intl.NumberFormatOptions
+) => {
+  const key = `${locale} ${JSON.stringify(options)}`;
+  const kept = formats.get(key) ?? new Intl.NumberFormat(locale, options);
+  formats.set(key, kept);
+  return kept.format(value);
+};
+
 export const formatNumber = (value: number, locale: string, decimals: number) =>
-  value.toLocaleString(locale, {
+  format(value, locale, {
     maximumFractionDigits: decimals,
     minimumFractionDigits: decimals,
   });
 
 export const formatShare = (percent: number, locale: string, decimals = 0) =>
-  (percent / 100).toLocaleString(locale, {
+  format(percent / 100, locale, {
     maximumFractionDigits: decimals,
     minimumFractionDigits: decimals,
     style: "percent",
@@ -78,7 +92,8 @@ export const scaleOf = ({ chart, locale, series }: Panel, compact = 10_000) => {
   const write = (value: number) =>
     share
       ? formatShare(value, locale)
-      : value.toLocaleString(
+      : format(
+          value,
           locale,
           short
             ? { maximumSignificantDigits: 3, notation: "compact" }
