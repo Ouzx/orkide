@@ -1,0 +1,463 @@
+/*
+ * Charts in a post or a project (a `chart` block, @orkide/content's chart/), drawn on the
+ * sheet. The figure measures itself: a phone reads each name above its marks, a wider column beside
+ * them. Only pages with a chart load this file, after the kit, so it stays out of the layers.
+ */
+.chart {
+  position: relative;
+  container-type: inline-size;
+  margin-inline: 0;
+  padding-block: 18px 0;
+  border-top: 1.5px solid var(--o-line);
+  color: var(--o-ink);
+  font: var(--font-weight-medium) 14px / 1.35 var(--o-font-text);
+
+  & figcaption {
+    display: grid;
+    gap: 4px;
+  }
+
+  & .chart-title {
+    font: var(--font-weight-bold) var(--text-lg) / 1.2 var(--o-font-display);
+  }
+
+  & .chart-note {
+    color: var(--o-ink-2);
+  }
+
+  & .chart-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 18px;
+    margin: 12px 0 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  & .chart-legend li {
+    margin: 0;
+  }
+
+  & .chart-legend :is(li, button) {
+    display: inline-flex;
+    gap: 6px;
+    align-items: center;
+    min-height: 28px;
+  }
+
+  & .chart-legend button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    cursor: pointer;
+    font: inherit;
+  }
+
+  & .chart-legend button:hover {
+    text-decoration: underline;
+    text-underline-offset: 4px;
+  }
+
+  & .chart-legend [aria-pressed="false"] {
+    color: var(--o-ink-2);
+    text-decoration: line-through;
+  }
+
+  & .chart-legend [aria-pressed="false"] svg {
+    opacity: 0.35;
+  }
+
+  & .chart-body {
+    margin-top: 14px;
+  }
+
+  & .chart-panel {
+    margin: 0 0 4px;
+    font-weight: var(--font-weight-bold);
+  }
+
+  & .chart-plot + .chart-panel {
+    margin-top: 20px;
+  }
+
+  /* ── The marks ── */
+  & .s1 {
+    --series: var(--o-series-1);
+  }
+
+  & .s2 {
+    --series: var(--o-series-2);
+  }
+
+  & .s3 {
+    --series: var(--o-series-3);
+  }
+
+  & .s4 {
+    --series: var(--o-series-4);
+  }
+
+  & .chart-marks {
+    display: block;
+    overflow: visible;
+  }
+
+  & .chart-marks text {
+    fill: var(--o-ink);
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .chart-marks .chart-tick {
+    fill: var(--o-ink-2);
+    font-size: 13px;
+  }
+
+  & :is(.chart-shape, .chart-bar) {
+    fill: var(--series);
+  }
+
+  /* A ring of the sheet keeps marks apart where they touch or cross. */
+  & .chart-marks .chart-shape {
+    paint-order: stroke;
+    stroke: var(--o-paper);
+    stroke-width: 3px;
+  }
+
+  &:is(.chart-bars, .chart-columns) .chart-marks .chart-shape {
+    stroke: none;
+  }
+
+  /* A line over columns keeps its ring: its shapes come after the stretched drawing. */
+  &.chart-columns svg > svg ~ svg > .chart-shape {
+    stroke: var(--o-paper);
+  }
+
+  & .chart-line {
+    stroke: var(--series);
+    stroke-linejoin: round;
+  }
+
+  /* The wash under a line, and the bands of lines that stack. */
+  & .chart-area {
+    fill: var(--series);
+    fill-opacity: 0.14;
+  }
+
+  & .chart-heap {
+    fill: var(--series);
+    fill-opacity: 0.5;
+  }
+
+  & .chart-gap {
+    stroke: var(--o-paper);
+  }
+
+  & .chart-inside .chart-shape {
+    fill: var(--o-paper);
+    stroke: none;
+  }
+
+  & .chart-grid {
+    stroke: var(--o-line-3);
+    stroke-opacity: 1;
+  }
+
+  & :is(.chart-base, .chart-link) {
+    stroke: var(--o-line-2);
+    stroke-opacity: 1;
+  }
+
+  & .chart-limit {
+    stroke: var(--o-ink-2);
+    stroke-dasharray: 6 4;
+    stroke-opacity: 1;
+    stroke-width: 1.5px;
+  }
+
+  & .chart-shade {
+    fill: var(--o-ink);
+    fill-opacity: 0.09;
+  }
+
+  & .chart-track {
+    fill: var(--o-line-3);
+    fill-opacity: 1;
+  }
+
+  /* Words that a mark may run under keep a ring of the sheet too. */
+  & .chart-marks text {
+    paint-order: stroke;
+    stroke: var(--o-paper);
+    stroke-width: 3px;
+  }
+
+  & [data-s],
+  & [data-all] {
+    transition: opacity var(--o-dur-hover) var(--o-ease-out);
+  }
+
+  & .is-dim {
+    opacity: 0.2;
+  }
+
+  & .is-off {
+    opacity: 0;
+  }
+
+  /* ── The rows: a name above its marks, or beside them where there is room ── */
+  & .chart-label {
+    display: block;
+  }
+
+  /* Room for the numbers past the ends of the marks: on the left too for dots and values under 0. */
+  & .chart-rows {
+    --left: 0px;
+    --right: 44px;
+  }
+
+  &.chart-bars .chart-rows {
+    --right: 60px;
+  }
+
+  & .chart-rows.chart-long {
+    --right: 100px;
+  }
+
+  &.chart-dots .chart-rows,
+  & .chart-rows.chart-signed {
+    --left: 44px;
+  }
+
+  &.chart-dots .chart-rows.chart-long,
+  & .chart-rows.chart-signed.chart-long {
+    --left: 84px;
+  }
+
+  &:is(.chart-meters, .chart-sparks) .chart-rows {
+    --left: 0px;
+    --right: 104px;
+  }
+
+  & .chart-row .chart-marks {
+    width: calc(100% - var(--left) - var(--right));
+    margin-left: var(--left);
+  }
+
+  & .chart-row:not(:first-child, .chart-axis) .chart-label {
+    padding-top: 4px;
+  }
+
+  @container (width >= 420px) {
+    & .chart-rows {
+      display: grid;
+      grid-template-columns: fit-content(38%) 1fr;
+      column-gap: 14px;
+    }
+
+    & .chart-row {
+      display: grid;
+      grid-column: 1 / -1;
+      grid-template-columns: subgrid;
+      align-items: center;
+    }
+
+    & .chart-row .chart-label {
+      padding-block: 0;
+      text-align: right;
+      text-wrap: balance;
+    }
+
+    & .chart-wide {
+      display: inline;
+    }
+
+    & .chart-narrow {
+      display: none;
+    }
+  }
+
+  /* ── Pointing: the row or the column pointed at, and its values ── */
+  & .chart-plane {
+    position: relative;
+  }
+
+  & .chart-bands {
+    position: absolute;
+    inset: 0 0 0 13%;
+    display: flex;
+  }
+
+  /* The script gives each band its width and the place of its point (`--at`), and all of them the
+     plane's own margins (`--head`, `--foot`). */
+  & .chart-band {
+    position: relative;
+    flex: 1 1 0;
+  }
+
+  & .chart-running .chart-band.is-on::before {
+    position: absolute;
+    inset: var(--head) auto var(--foot) var(--at);
+    border-left: 1px solid var(--o-line);
+    content: "";
+  }
+
+  & .chart-standing .chart-band.is-on::before {
+    position: absolute;
+    inset: var(--head) 0 var(--foot);
+    background: var(--o-line-3);
+    content: "";
+  }
+
+  /* ── A donut: the ring, and its parts beside it ── */
+  & .chart-ring {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 16px 28px;
+    align-items: center;
+  }
+
+  & .chart-ring .chart-marks {
+    flex: none;
+  }
+
+  & .chart-slice {
+    stroke: var(--series);
+  }
+
+  & .chart-marks .chart-total {
+    font: var(--font-weight-bold) 24px / 1 var(--o-font-display);
+  }
+
+  & .chart-parts {
+    display: grid;
+    flex: 1 1 200px;
+    grid-template-columns: auto 1fr auto auto;
+    max-width: 340px;
+  }
+
+  & .chart-part {
+    display: grid;
+    grid-column: 1 / -1;
+    grid-template-columns: subgrid;
+    column-gap: 10px;
+    align-items: center;
+    padding-block: 5px;
+    border-bottom: 1px solid var(--o-line-3);
+    font-variant-numeric: tabular-nums;
+  }
+
+  & .chart-part b {
+    font-weight: var(--font-weight-bold);
+    text-align: right;
+  }
+
+  & .chart-share {
+    min-width: 4ch;
+    color: var(--o-ink-2);
+    text-align: right;
+  }
+
+  & :is(.chart-row, .chart-part).is-on {
+    background: var(--o-line-3);
+  }
+
+  & .chart-row.is-on text {
+    stroke: none;
+  }
+
+  /* ── Drawing in: a chart further down draws once, left to right, as it comes into view ── */
+  & .chart-marks {
+    transition: clip-path var(--o-dur-spring) var(--o-ease-out);
+  }
+
+  & .is-waiting .chart-marks {
+    clip-path: inset(-20px 100% -20px -80px);
+  }
+
+  & .chart-body:not(.is-waiting, .is-drawing) .chart-marks {
+    clip-path: none;
+  }
+
+  & .is-drawing .chart-marks {
+    clip-path: inset(-20px -120px -20px -80px);
+  }
+
+  @media print {
+    & .is-waiting .chart-marks {
+      clip-path: none;
+    }
+  }
+
+  & .chart-tip {
+    position: absolute;
+    z-index: var(--o-z-raised);
+    max-width: min(260px, 90%);
+    padding: 8px 12px;
+    border: 1px solid var(--o-line);
+    background: var(--o-paper-3);
+    box-shadow: var(--o-shadow-slip);
+    pointer-events: none;
+  }
+
+  & .chart-tip[hidden] {
+    display: none;
+  }
+
+  & .chart-tip p {
+    display: flex;
+    gap: 6px;
+    align-items: center;
+    margin: 2px 0 0;
+  }
+
+  & .chart-tip p:first-child {
+    margin: 0;
+    color: var(--o-ink-2);
+  }
+
+  /* Many values (a spark's) go two abreast. */
+  & .chart-tip.is-many {
+    display: grid;
+    grid-template-columns: auto auto;
+    column-gap: 14px;
+  }
+
+  & .chart-tip.is-many p:first-child {
+    grid-column: 1 / -1;
+  }
+
+  & .chart-tip.is-many[hidden] {
+    display: none;
+  }
+
+  & .chart-tip b {
+    font-weight: var(--font-weight-bold);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── The data as a table ── */
+  & .chart-data {
+    margin-top: 14px;
+  }
+
+  & .chart-data :is(tbody, tfoot) th {
+    color: var(--o-ink);
+    font: inherit;
+    letter-spacing: normal;
+    text-transform: none;
+  }
+
+  & .chart-data :is(tbody, tfoot) th,
+  & .chart-data td {
+    border-top: 0;
+    border-bottom: 1px solid var(--o-line-3);
+    padding: 7px 10px;
+  }
+
+  & .chart-data :is(td, th):not(:first-child) {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+  }
+}

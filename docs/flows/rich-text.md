@@ -24,9 +24,10 @@ Rich text: a Tiptap document is the one source of truth, and everything readers 
 ├── 4. Rendered on save → HTML, Markdown and a reading time, pure and DOM-free ← see [[docs/flows/publishing]] → packages/content/src/render.ts#renderDocument
 │   ├── Reading time → words per 220 per minute, rounded up, never below one → packages/content/src/render.ts#readingTime
 │   ├── Code blocks → highlighted on the server as `hljs-*` classes, so no highlighter reaches the browser; an unknown language is a plain block (ADR-038) → packages/content/src/highlight.ts#renderCodeBlock
+│   ├── Charts → a `chart` block drawn as SVG with its data as a table (ADR-051) ← see [[docs/flows/charts]] → packages/content/src/chart/render.ts#renderChart
 │   ├── Our blocks → native `<details>`, numbered footnotes listed at the end, tables in a scrolling frame, no inline style anywhere (ADR-040)
 │   ├── Markdown → each extension's own Markdown rules, so a document read back from its Markdown is the same document → packages/content/src/render.ts#toMarkdown
-│   └── Read from Markdown → the content import's way in; validated like any other input → packages/content/src/render.ts#fromMarkdown
+│   ├── Read from Markdown → the content import's way in; validated like any other input → packages/content/src/render.ts#fromMarkdown
 │   └── Re-rendered → when the renderer changes, stored bodies are derived again by a script ← see [[docs/operations]] → apps/api/scripts/rerender-documents.ts
 └── 5. Slugs → a title becomes a URL slug, transliterating Turkish and other accented letters → packages/content/src/slug.ts#slugify
     ├── The rule → lowercase ASCII, digits and single dashes, at most 96 characters → packages/content/src/slug.ts#SLUG_PATTERN
@@ -48,7 +49,7 @@ Content is stored as JSON (`content`), with `html` and `markdown` derived column
 
 ## Rendered on save
 
-`renderDocument` is platform-agnostic, so it runs in Workers, Node and browsers. The Markdown also feeds the `.md` alternate of every document page and `llms-full.txt` ([[docs/flows/seo-discovery]]).
+`renderDocument` is platform-agnostic, so it runs in Workers, Node and browsers. It takes the translation's locale for what a chart says (number format, the table's name); without one it writes the base locale. The Markdown also feeds the `.md` alternate of every document page and `llms-full.txt` ([[docs/flows/seo-discovery]]).
 
 ## Code blocks
 
@@ -59,6 +60,7 @@ highlight.js with only the bundled grammars: TypeScript (also `tsx`), JavaScript
 | Block | Stored as | HTML (the class contract a skin styles) | Markdown |
 | --- | --- | --- | --- |
 | Code block | `codeBlock` with `language` | `<pre tabindex="0"><code class="language-<id>">` with `hljs-*` spans, focusable to scroll by keyboard, with a `:focus-visible` ring | a fence one backtick longer than the longest backtick run inside, three at least, so a fence in the code reads back as code |
+| Chart | `codeBlock` with `language: chart` | `<figure class="chart chart-<type>">` ([[docs/flows/charts]]) | the same fence |
 | Table | `table` › `tableRow` › `tableHeader` / `tableCell` › blocks | `<div class="table-scroll" tabindex="0"><table><tbody>…`, `colspan`/`rowspan` kept, widths and alignment dropped | a GFM table; merged cells come out split, so content export leaves such a document out |
 | Callout | `callout` with `kind: note \| warning`, around blocks | `<div class="callout callout-note" data-callout="note" role="note">` | GitHub's alert, `> [!NOTE]` or `> [!WARNING]` |
 | Collapsible section | `details` › `detailsSummary` (plain text) + blocks | `<details class="details"><summary>…</summary>…</details>`, closed | the same HTML, with Markdown inside |

@@ -20,6 +20,7 @@ Orkide's flows: every process a person would name, grouped by area, each one a t
 │   ├── Publishing a post or a project → [[docs/flows/publishing]]
 │   ├── Reading published content → [[docs/flows/reading-content]]
 │   ├── A document's body → [[docs/flows/rich-text]]
+│   ├── Charts in a post → [[docs/flows/charts]]
 │   ├── Categories and tags → [[docs/flows/taxonomy]]
 │   ├── ① Media upload and serving → [[docs/flows/media]]
 │   ├── The site's own words → [[docs/flows/site-content]]

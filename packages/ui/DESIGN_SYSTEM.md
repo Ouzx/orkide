@@ -126,7 +126,6 @@ The skin is drawn for 1440px. Past it, a page can grow with the window as a brow
 Ratios are computed by `scripts/tokens.ts` from the tokens (WCAG 2.2; translucent colours composited over their background). ⚠️ marks a pair below its minimum.
 
 <!-- contrast:start -->
-
 | Pair | Used for | Needs | Blue | White |
 | --- | --- | --- | --- | --- |
 | `ink` on `paper` | Body text, headings | 4.5:1 | 9.58 | 10.27 |
@@ -146,7 +145,10 @@ Ratios are computed by `scripts/tokens.ts` from the tokens (WCAG 2.2; translucen
 | `focus` on `paper-3` | Focus ring on raised sheets (non-text, 3:1) | 3:1 | 3.54 | 4.37 |
 | `line` on `paper` | Borders and drawn lines (non-text, 3:1) | 3:1 | 8.46 | 7.79 |
 | `mark` on `paper` | Redlines and markers (non-text, 3:1) | 3:1 | 4.06 | 4.00 |
-
+| `series-1` on `paper` | A chart's marks (non-text, 3:1) | 3:1 | 4.06 | 4.00 |
+| `series-2` on `paper` | A chart's marks (non-text, 3:1) | 3:1 | 8.46 | 7.79 |
+| `series-3` on `paper` | A chart's marks (non-text, 3:1) | 3:1 | 5.67 | 3.91 |
+| `series-4` on `paper` | A chart's marks (non-text, 3:1) | 3:1 | 6.62 | 7.94 |
 <!-- contrast:end -->
 
 ## Replacing the skin

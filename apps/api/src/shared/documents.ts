@@ -14,11 +14,11 @@ import { ApiError } from "../core/errors.ts";
  * throws on anything else. That is a client error, so it becomes a 422 rather than a 500.
  */
 const renderContent = (
-  content: DocumentTranslationInput["content"],
+  { content, locale }: DocumentTranslationInput,
   index: number
 ) => {
   try {
-    return renderDocument(content);
+    return renderDocument(content, locale);
   } catch (error) {
     throw new ApiError("validation_failed", {
       cause: error,
@@ -38,7 +38,7 @@ export const renderTranslations = (
 ) =>
   translations.map((translation, index) => ({
     ...translation,
-    ...renderContent(translation.content, index),
+    ...renderContent(translation, index),
     seoDescription: translation.seoDescription ?? null,
     seoTitle: translation.seoTitle ?? null,
   }));

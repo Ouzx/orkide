@@ -229,6 +229,10 @@ const pairs: [fg: string, bg: string, use: string, min: number][] = [
   ["focus", "paper-3", "Focus ring on raised sheets (non-text, 3:1)", 3],
   ["line", "paper", "Borders and drawn lines (non-text, 3:1)", 3],
   ["mark", "paper", "Redlines and markers (non-text, 3:1)", 3],
+  ["series-1", "paper", "A chart's marks (non-text, 3:1)", 3],
+  ["series-2", "paper", "A chart's marks (non-text, 3:1)", 3],
+  ["series-3", "paper", "A chart's marks (non-text, 3:1)", 3],
+  ["series-4", "paper", "A chart's marks (non-text, 3:1)", 3],
 ];
 
 const palette = typed.color as Record<"blue" | "white", Record<string, string>>;

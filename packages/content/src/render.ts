@@ -1,4 +1,6 @@
 import type { RichTextDocument, RichTextNode } from "@orkide/db/rich-text";
+import { baseLocale } from "@orkide/i18n";
+import type { Locale } from "@orkide/i18n";
 import { getSchema } from "@tiptap/core";
 import { MarkdownManager } from "@tiptap/markdown";
 import { Node } from "@tiptap/pm/model";
@@ -90,10 +92,12 @@ let schema: Schema | undefined;
 
 /**
  * Derives every stored representation of a document from its Tiptap JSON source of truth.
- * Pure and DOM-free: runs in Workers, Node and browsers alike.
+ * Pure and DOM-free: runs in Workers, Node and browsers alike. A chart's numbers and words are in
+ * `locale`, the translation's own.
  */
 export const renderDocument = (
-  document: RichTextDocument
+  document: RichTextDocument,
+  locale: Locale = baseLocale
 ): RenderedDocument => {
   // Footnotes are numbered in reading order and listed after the body.
   const notes: string[] = [];
@@ -104,7 +108,7 @@ export const renderDocument = (
     options: {
       nodeMapping: {
         codeBlock: ({ node }) =>
-          renderCodeBlock(node.textContent, node.attrs.language),
+          renderCodeBlock(node.textContent, node.attrs.language, locale),
         details: ({ children }) =>
           `<details class="details">${serializeChildrenToHTMLString(children)}</details>`,
         detailsSummary: ({ children }) =>

@@ -492,7 +492,7 @@ const documentStatements = (
     if (!writable.has(translation.locale)) {
       continue;
     }
-    const rendered = renderDocument(translation.content);
+    const rendered = renderDocument(translation.content, translation.locale);
     const values = {
       content: JSON.stringify(translation.content),
       html: rendered.html,

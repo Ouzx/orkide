@@ -4,6 +4,7 @@ export const pages = [
   { name: "home (tr)", path: "/tr" },
   { name: "blog index", path: "/en/blog" },
   { name: "blog post", path: "/en/blog/edge-first-architecture" },
+  { name: "blog post with charts", path: "/en/blog/every-chart" },
   { name: "blog post (tr)", path: "/tr/blog/uc-oncelikli-mimari" },
   { name: "contact", path: "/en/contact" },
   { name: "privacy", path: "/en/privacy" },

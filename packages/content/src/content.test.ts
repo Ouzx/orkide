@@ -147,9 +147,11 @@ describe("code blocks", () => {
     expect(html).not.toContain("<script>");
   });
 
-  it("has a grammar for every language the editor offers", () => {
+  it("has a grammar, or a drawing, for every language the editor offers", () => {
     expect(
-      Object.keys(CODE_LANGUAGES).filter((id) => !isHighlightable(id))
+      Object.keys(CODE_LANGUAGES).filter(
+        (id) => id !== "chart" && !isHighlightable(id)
+      )
     ).toStrictEqual([]);
   });
 });

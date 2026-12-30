@@ -15,6 +15,7 @@ Tests: unit tests next to the code, API tests inside the Workers runtime, end-to
 │   ├── The pages → the list every suite walks → apps/web/e2e/pages.ts
 │   ├── Signed in → a signed session cookie for the seeded owner, with no OAuth → apps/web/e2e/session.ts#signInAsOwner
 │   ├── The data → fixture content and the owner, idempotent → apps/api/seed/e2e.sql
+│   ├── The charts → a post with one of each, imported from Markdown as an author would, so its HTML is never stored stale → apps/api/seed/content/charts.en.md
 │   └── Prepared → `pnpm e2e:prepare` migrates and seeds the local database → ./package.json
 ├── 4. Analyses → on request only; each run is saved to the product's analysis log, and fixes wait for the owner's approval
 │   ├── Accessibility → axe and horizontal scroll at the same widths → `pnpm test:a11y` ← see [[docs/flows/local-setup]]

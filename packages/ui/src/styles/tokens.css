@@ -24,6 +24,10 @@
   --o-shade: rgba(3, 16, 42, 0.3);
   --o-lamp: rgba(186, 232, 255, 0.95);
   --o-exposure: rgba(150, 200, 255, 0.08);
+  --o-series-1: #ff7a61;
+  --o-series-2: #dce9fb;
+  --o-series-3: #7ccfb5;
+  --o-series-4: #f5c870;
   --o-font-display: var(--font-archivo), "Arial Narrow", Arial, sans-serif;
   --o-font-text: var(--font-archivo), system-ui, sans-serif;
   --o-font-mono: var(--font-chivo-mono), ui-monospace, monospace;
@@ -142,6 +146,10 @@
   --o-shade: rgba(13, 58, 115, 0.14);
   --o-lamp: rgba(70, 150, 255, 0.55);
   --o-exposure: rgba(22, 76, 143, 0.035);
+  --o-series-1: #d8452b;
+  --o-series-2: #164c8f;
+  --o-series-3: #2f896c;
+  --o-series-4: #684405;
 }
 
 @theme inline {
@@ -167,6 +175,10 @@
   --color-shade: var(--o-shade);
   --color-lamp: var(--o-lamp);
   --color-exposure: var(--o-exposure);
+  --color-series-1: var(--o-series-1);
+  --color-series-2: var(--o-series-2);
+  --color-series-3: var(--o-series-3);
+  --color-series-4: var(--o-series-4);
   --font-display: var(--o-font-display);
   --font-text: var(--o-font-text);
   --font-mono: var(--o-font-mono);

@@ -37,10 +37,11 @@ export const isSafeHref = (href: unknown): boolean => {
 
 /**
  * Languages a code block can name, by the id stored on the block. The server highlights them
- * (`highlight.ts`); this list stays apart so the editor can offer it without the grammars.
+ * (`highlight.ts`) and draws a `chart` as a chart (`chart/`); this list stays apart so the editor can offer it without the grammars.
  */
 export const CODE_LANGUAGES = {
   bash: "Bash",
+  chart: "Chart",
   css: "CSS",
   diff: "Diff",
   html: "HTML",

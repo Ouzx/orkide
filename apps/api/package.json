@@ -25,7 +25,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "types": "tsc -p tsconfig.types.json",
-    "db:seed:e2e": "node scripts/d1.ts execute --local --file seed/e2e.sql"
+    "db:seed:e2e": "node scripts/d1.ts execute --local --file seed/e2e.sql && INIT_CWD=. node scripts/content.ts import seed/content"
   },
   "dependencies": {
     "@hono/zod-openapi": "catalog:",

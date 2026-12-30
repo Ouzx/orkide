@@ -83,6 +83,7 @@ const consolePaths = [
   "/tr",
   "/en/blog",
   "/en/blog/edge-first-architecture",
+  "/en/blog/every-chart",
   "/en/portfolio",
 ] as const;
 
